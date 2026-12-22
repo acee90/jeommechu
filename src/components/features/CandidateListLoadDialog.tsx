@@ -64,22 +64,25 @@ export type CandidateListSelection = {
 	candidates: RoomCandidate[];
 };
 
-const listDateFormat = new Intl.DateTimeFormat("ko-KR", {
-	year: "numeric",
-	month: "2-digit",
-	day: "2-digit",
-	hour: "2-digit",
-	minute: "2-digit",
-	hourCycle: "h23",
-});
+const dayMs = 24 * 60 * 60 * 1000;
 
-function ListTimestamp({ value }: { value: number }) {
+/** Recency is only a hint for choosing, so days are precise enough. */
+function loadedLabel(value: number, now = Date.now()) {
 	const date = new Date(value);
-	return Number.isNaN(date.getTime()) ? (
-		<>정보 없음</>
-	) : (
-		<time dateTime={date.toISOString()}>{listDateFormat.format(date)}</time>
+	const today = new Date(now);
+	const days = Math.round(
+		(new Date(now).setHours(0, 0, 0, 0) -
+			new Date(value).setHours(0, 0, 0, 0)) /
+			dayMs,
 	);
+	if (days <= 0) return "오늘 불러옴";
+	if (days === 1) return "어제 불러옴";
+	if (days < 7) return `${days}일 전 불러옴`;
+	const year =
+		date.getFullYear() === today.getFullYear()
+			? ""
+			: `${date.getFullYear()}년 `;
+	return `${year}${date.getMonth() + 1}월 ${date.getDate()}일 불러옴`;
 }
 
 function ListDetails({
@@ -87,56 +90,37 @@ function ListDetails({
 	items,
 	sourceId,
 	usage,
-	savedAt,
 	description,
 }: {
 	name: string;
-	items: readonly Pick<RoomCandidate, "name" | "category">[];
+	items: readonly Pick<RoomCandidate, "name">[];
 	sourceId: string;
 	usage: CandidateListUsage;
-	savedAt?: number;
+	/** Replaces the preview when the first few names would not explain the list. */
 	description?: string;
 }) {
-	const categories = new Set(
-		items.map((item) => item.category.trim() || "미분류"),
-	);
 	const preview = items
 		.slice(0, 3)
 		.map((item) => item.name)
 		.join(" · ");
+	const summary =
+		description ??
+		(items.length > 3 ? `${preview} 외 ${items.length - 3}개` : preview);
 	const loadedAt = usage.loadedAt[sourceId];
 	return (
 		<span>
 			<span className="candidate-load-title">
 				<strong>{name}</strong>
-				{usage.recentId === sourceId && (
-					<span className="candidate-load-recent">최근 불러온 목록</span>
-				)}
-			</span>
-			<small>
-				{description && `${description} · `}후보 {items.length}개 · 분류{" "}
-				{categories.size}개
-			</small>
-			{preview && (
-				<small className="candidate-load-preview">
-					{preview}
-					{items.length > 3 && ` 외 ${items.length - 3}개`}
-				</small>
-			)}
-			<span className="candidate-load-dates">
-				{savedAt !== undefined && (
+				<small>후보 {items.length}개</small>
+				{loadedAt !== undefined && (
 					<small>
-						저장 <ListTimestamp value={savedAt} />
+						<time dateTime={new Date(loadedAt).toISOString()}>
+							{loadedLabel(loadedAt)}
+						</time>
 					</small>
 				)}
-				{loadedAt !== undefined ? (
-					<small>
-						최근 불러옴 <ListTimestamp value={loadedAt} />
-					</small>
-				) : (
-					<small>불러온 기록 없음</small>
-				)}
 			</span>
+			{summary && <small className="candidate-load-preview">{summary}</small>}
 		</span>
 	);
 }
@@ -233,6 +217,145 @@ export default function CandidateListLoadDialog({
 			);
 		}
 	}
+	const presetSection = (
+		<section className="candidate-load-section" aria-label="기본 목록">
+			<h3>기본 목록</h3>
+			<Button
+				ref={baseChoiceRef}
+				variant="outline"
+				className="candidate-load-choice"
+				disabled={disabled}
+				onClick={() =>
+					select(
+						lunchMenuPresetSourceId,
+						"점심 메뉴 추천",
+						defaultLunchMenuCandidates,
+					)
+				}
+			>
+				<Utensils size={20} aria-hidden="true" />
+				<ListDetails
+					name="점심 메뉴 추천"
+					description={onEdit ? "기본 점심 메뉴로 새 목록 만들기" : undefined}
+					items={defaultLunchMenuCandidates}
+					sourceId={lunchMenuPresetSourceId}
+					usage={usage}
+				/>
+			</Button>
+			<Button
+				variant="outline"
+				className="candidate-load-choice"
+				disabled={disabled}
+				onClick={() =>
+					select(
+						gatheringActivityPresetSourceId,
+						"모임 활동",
+						defaultActivityCandidates,
+					)
+				}
+			>
+				<Sparkles size={20} aria-hidden="true" />
+				<ListDetails
+					name="모임 활동"
+					description={onEdit ? "모임 활동으로 새 목록 만들기" : undefined}
+					items={defaultActivityCandidates}
+					sourceId={gatheringActivityPresetSourceId}
+					usage={usage}
+				/>
+			</Button>
+			<Button
+				variant="outline"
+				className="candidate-load-choice"
+				disabled={disabled}
+				onClick={() =>
+					select(
+						defaultCandidateListSourceId,
+						"기본 음식점 목록",
+						sampleLunchPlaces,
+					)
+				}
+			>
+				<List size={20} aria-hidden="true" />
+				<ListDetails
+					name="기본 음식점 목록"
+					description={
+						onEdit
+							? "선정릉 주변 목록으로 새 목록 만들기"
+							: "선정릉·선릉역 주변 음식점"
+					}
+					items={sampleLunchPlaces}
+					sourceId={defaultCandidateListSourceId}
+					usage={usage}
+				/>
+			</Button>
+		</section>
+	);
+	const savedSection = (
+		<section className="candidate-load-section" aria-label="저장한 목록">
+			<h3>저장한 목록</h3>
+			<p className="candidate-load-note">이 브라우저의 목록 · 최근 불러온 순</p>
+			{error && (
+				<div className="candidate-load-error">
+					<p role="alert">{error}</p>
+					<Button variant="outline" size="sm" onClick={refresh}>
+						다시 읽기
+					</Button>
+				</div>
+			)}
+			{!error && lists.length === 0 && (
+				<p className="candidate-load-empty">
+					{onEdit
+						? "저장한 목록이 없어요."
+						: "저장한 목록이 없어요. 기본 목록을 불러오거나 취소 후 새로 작성하세요."}
+				</p>
+			)}
+			{lists.length > 0 && (
+				<ul className="candidate-load-list">
+					{lists.map((list) => (
+						<li key={list.id}>
+							<Button
+								variant="outline"
+								className="candidate-load-choice"
+								disabled={disabled}
+								onClick={() => {
+									if (onEdit) onEdit(list);
+									else
+										select(
+											savedCandidateListSourceId(list.id),
+											list.name,
+											list.items,
+										);
+								}}
+							>
+								<FolderOpen size={20} aria-hidden="true" />
+								<ListDetails
+									name={list.name}
+									items={list.items}
+									sourceId={savedCandidateListSourceId(list.id)}
+									usage={usage}
+								/>
+							</Button>
+							<Button
+								variant="ghost"
+								size="icon"
+								className="candidate-load-delete"
+								aria-label={`${list.name} 저장 목록 삭제`}
+								disabled={disabled}
+								onClick={(event) => {
+									deleteTriggerRef.current = event.currentTarget;
+									setDeleteError("");
+									setDeleteConflict(false);
+									setDeleting(list);
+								}}
+							>
+								<Trash2 size={18} aria-hidden="true" />
+							</Button>
+						</li>
+					))}
+				</ul>
+			)}
+		</section>
+	);
 	return (
 		<>
 			<Dialog open={open} onOpenChange={onOpenChange}>
@@ -258,193 +381,66 @@ export default function CandidateListLoadDialog({
 								: "목록을 선택하면 사본을 가져와 편집할 수 있어요."}
 						</DialogDescription>
 					</DialogHeader>
-					{roomMembers && roomMembers.length > 0 && (
-						<section className="candidate-load-section" aria-label="이 방">
-							<h3>이 방</h3>
-							<Button
-								variant="outline"
-								className="candidate-load-choice"
-								disabled={disabled}
-								onClick={() => {
-									if (
-										onSelect({
-											sourceId: "room-members",
-											name: "방 멤버",
-											candidates: roomMembers,
-										}) !== false
-									)
-										onOpenChange(false);
-								}}
-							>
-								<Users aria-hidden="true" />
-								<span>
-									<strong>방 멤버 {roomMembers.length}명</strong>
-									<small className="candidate-load-preview">
-										{roomMembers
-											.slice(0, 3)
-											.map(({ name }) => name)
-											.join(" · ")}
-									</small>
-								</span>
-							</Button>
-						</section>
-					)}
-					<section className="candidate-load-section" aria-label="기본 목록">
-						<h3>기본 목록</h3>
-						<Button
-							ref={baseChoiceRef}
-							variant="outline"
-							className="candidate-load-choice"
-							disabled={disabled}
-							onClick={() =>
-								select(
-									lunchMenuPresetSourceId,
-									"점심 메뉴 추천",
-									defaultLunchMenuCandidates,
-								)
-							}
-						>
-							<Utensils size={20} aria-hidden="true" />
-							<ListDetails
-								name="점심 메뉴 추천"
-								description={
-									onEdit
-										? "기본 점심 메뉴로 새 목록 만들기"
-										: "어디서나 바로 뽑는 대표 점심 메뉴"
-								}
-								items={defaultLunchMenuCandidates}
-								sourceId={lunchMenuPresetSourceId}
-								usage={usage}
-							/>
-						</Button>
-						<Button
-							variant="outline"
-							className="candidate-load-choice"
-							disabled={disabled}
-							onClick={() =>
-								select(
-									gatheringActivityPresetSourceId,
-									"모임 활동",
-									defaultActivityCandidates,
-								)
-							}
-						>
-							<Sparkles size={20} aria-hidden="true" />
-							<ListDetails
-								name="모임 활동"
-								description={
-									onEdit
-										? "모임 활동으로 새 목록 만들기"
-										: "회식·친구 모임 놀거리"
-								}
-								items={defaultActivityCandidates}
-								sourceId={gatheringActivityPresetSourceId}
-								usage={usage}
-							/>
-						</Button>
-						<Button
-							variant="outline"
-							className="candidate-load-choice"
-							disabled={disabled}
-							onClick={() =>
-								select(
-									defaultCandidateListSourceId,
-									"기본 음식점 목록",
-									sampleLunchPlaces,
-								)
-							}
-						>
-							<List size={20} aria-hidden="true" />
-							<ListDetails
-								name="기본 음식점 목록"
-								description={
-									onEdit
-										? "선정릉 주변 목록으로 새 목록 만들기"
-										: "선정릉·선릉역 주변 음식점"
-								}
-								items={sampleLunchPlaces}
-								sourceId={defaultCandidateListSourceId}
-								usage={usage}
-							/>
-						</Button>
-					</section>
-					<section className="candidate-load-section" aria-label="저장한 목록">
-						<h3>저장한 목록</h3>
-						<p className="candidate-load-note">
-							이 브라우저의 목록 · 최근 불러온 순
-						</p>
-						{error && (
-							<div className="candidate-load-error">
-								<p role="alert">{error}</p>
-								<Button variant="outline" size="sm" onClick={refresh}>
-									다시 읽기
+					<div className="candidate-load-body">
+						{roomMembers && roomMembers.length > 0 && (
+							<section className="candidate-load-section" aria-label="이 방">
+								<h3>이 방</h3>
+								<Button
+									variant="outline"
+									className="candidate-load-choice"
+									disabled={disabled}
+									onClick={() => {
+										if (
+											onSelect({
+												sourceId: "room-members",
+												name: "방 멤버",
+												candidates: roomMembers,
+											}) !== false
+										)
+											onOpenChange(false);
+									}}
+								>
+									<Users aria-hidden="true" />
+									<span>
+										<strong>방 멤버 {roomMembers.length}명</strong>
+										<small className="candidate-load-preview">
+											{roomMembers
+												.slice(0, 3)
+												.map(({ name }) => name)
+												.join(" · ")}
+										</small>
+									</span>
 								</Button>
-							</div>
+							</section>
 						)}
-						{!error && lists.length === 0 && (
-							<p className="candidate-load-empty">
-								{onEdit
-									? "저장한 목록이 없어요."
-									: "저장한 목록이 없어요. 기본 목록을 불러오거나 취소 후 새로 작성하세요."}
+						{lists.length > 0 ? (
+							<>
+								{savedSection}
+								{presetSection}
+							</>
+						) : (
+							<>
+								{presetSection}
+								{savedSection}
+							</>
+						)}
+						{disabled && (
+							<p className="candidate-load-note">
+								진행 중인 요청이 끝나면 목록을 불러올 수 있어요.
 							</p>
 						)}
-						{lists.length > 0 && (
-							<ul className="candidate-load-list">
-								{lists.map((list) => (
-									<li key={list.id}>
-										<Button
-											variant="outline"
-											className="candidate-load-choice"
-											disabled={disabled}
-											onClick={() => {
-												if (onEdit) onEdit(list);
-												else
-													select(
-														savedCandidateListSourceId(list.id),
-														list.name,
-														list.items,
-													);
-											}}
-										>
-											<FolderOpen size={20} aria-hidden="true" />
-											<ListDetails
-												name={list.name}
-												items={list.items}
-												sourceId={savedCandidateListSourceId(list.id)}
-												savedAt={list.updatedAt}
-												usage={usage}
-											/>
-										</Button>
-										<Button
-											variant="ghost"
-											size="icon"
-											className="candidate-load-delete"
-											aria-label={`${list.name} 저장 목록 삭제`}
-											disabled={disabled}
-											onClick={(event) => {
-												deleteTriggerRef.current = event.currentTarget;
-												setDeleteError("");
-												setDeleteConflict(false);
-												setDeleting(list);
-											}}
-										>
-											<Trash2 size={18} aria-hidden="true" />
-										</Button>
-									</li>
-								))}
-							</ul>
-						)}
-					</section>
-					{disabled && (
-						<p className="candidate-load-note">
-							진행 중인 요청이 끝나면 목록을 불러올 수 있어요.
-						</p>
-					)}
+					</div>
 					<DialogFooter>
 						<DialogClose asChild>
-							<Button variant="outline">{onEdit ? "닫기" : "취소"}</Button>
+							<Button variant="outline" size="touch">
+								{onEdit ? "닫기" : "취소"}
+							</Button>
 						</DialogClose>
-						{onCreate && <Button onClick={onCreate}>새 목록 만들기</Button>}
+						{onCreate && (
+							<Button size="touch" onClick={onCreate}>
+								새 목록 만들기
+							</Button>
+						)}
 					</DialogFooter>
 				</DialogContent>
 			</Dialog>
@@ -478,10 +474,11 @@ export default function CandidateListLoadDialog({
 						</p>
 					)}
 					<AlertDialogFooter>
-						<AlertDialogCancel disabled={deletePending}>
+						<AlertDialogCancel className="h-11" disabled={deletePending}>
 							{deleteConflict ? "닫기" : "취소"}
 						</AlertDialogCancel>
 						<AlertDialogAction
+							className="h-11"
 							data-variant="destructive"
 							disabled={disabled || deletePending || deleteConflict}
 							onClick={async (event) => {

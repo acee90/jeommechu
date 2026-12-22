@@ -400,6 +400,37 @@ describe("room creation steps", () => {
 		expect(mocks.saveName).not.toHaveBeenCalled();
 		expect(mocks.prepareEntry).not.toHaveBeenCalled();
 	});
+	it("confirms replacing a loaded list only after it was edited", async () => {
+		const load = (name: RegExp) => {
+			fireEvent.click(
+				within(screen.getByRole("dialog", { name: "목록 불러오기" })).getByRole(
+					"button",
+					{ name },
+				),
+			);
+		};
+		render(<CreateLunchRoomPage solo />);
+		fireEvent.click(button("목록 불러오기"));
+		load(/^점심 메뉴 추천/);
+		listAction("목록 불러오기");
+		load(/^모임 활동/);
+		expect(screen.queryByRole("alertdialog")).toBeNull();
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(screen.getByText("전체 후보 10개")).toBeTruthy();
+
+		await setCandidates("직접 추가한 활동");
+		listAction("목록 불러오기");
+		load(/^점심 메뉴 추천/);
+		expect(
+			screen.getByRole("alertdialog", {
+				name: "후보 11개를 ‘점심 메뉴 추천’ 16개로 바꿀까요?",
+			}),
+		).toBeTruthy();
+		expect(screen.getByText("전체 후보 11개")).toBeTruthy();
+		fireEvent.click(button("목록 바꾸기"));
+		expect(screen.getByText("전체 후보 16개")).toBeTruthy();
+	});
+
 	it("locks the candidate step while submitting once, then keeps the draft available after a server error", async () => {
 		let resolve!: (value: Response) => void;
 		fetchMock.mockReturnValueOnce(

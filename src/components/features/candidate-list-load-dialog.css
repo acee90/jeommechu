@@ -2,6 +2,22 @@
 	inline-size: min(540px, calc(100vw - 24px));
 	max-inline-size: 540px;
 	max-block-size: calc(100dvh - 24px);
+	/* Keep the title, close button and footer in place while the lists scroll. */
+	grid-template-rows: auto minmax(0, 1fr) auto;
+	overflow: hidden;
+}
+.candidate-load-dialog > .ui-dialog-close {
+	inline-size: 44px;
+	block-size: 44px;
+}
+.candidate-load-body {
+	display: grid;
+	align-content: start;
+	gap: 24px;
+	min-block-size: 0;
+	/* Leave room for focus rings inside the scroll area. */
+	margin-inline: -6px;
+	padding: 6px;
 	overflow-y: auto;
 	overscroll-behavior: contain;
 }
@@ -23,7 +39,7 @@
 	inline-size: 100%;
 	min-inline-size: 0;
 	block-size: auto;
-	min-block-size: 64px;
+	min-block-size: 68px;
 	padding: 12px;
 	text-align: start;
 	white-space: normal;
@@ -42,25 +58,19 @@
 	font-size: 14px;
 	line-height: 1.5;
 }
-.candidate-load-title,
-.candidate-load-dates {
+.candidate-load-title {
 	display: flex;
-	align-items: center;
+	align-items: baseline;
 	flex-wrap: wrap;
-	gap: 4px 10px;
+	gap: 0 8px;
 }
-.candidate-load-recent {
-	padding: 2px 6px;
-	border-radius: var(--control-radius);
-	background: var(--surface);
-	font-size: 11px;
-	font-weight: 700;
+.candidate-load-preview {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 .candidate-load-choice small {
 	font-weight: 400;
-}
-.candidate-load-dates {
-	margin-block-start: 4px;
 }
 .candidate-load-choice small,
 .candidate-load-note,
@@ -84,6 +94,8 @@
 	align-items: center;
 }
 .candidate-load-delete.ui-button {
+	inline-size: 44px;
+	block-size: 44px;
 	color: var(--destructive);
 }
 .candidate-load-delete-error {

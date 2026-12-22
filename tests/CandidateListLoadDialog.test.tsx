@@ -70,7 +70,7 @@ const open = () =>
 	fireEvent.click(screen.getByRole("button", { name: "불러오기 열기" }));
 
 describe("candidate list load dialog", () => {
-	it("shows saved dates, previews and the most recently imported saved list first", () => {
+	it("shows previews and the most recently imported saved list first", () => {
 		const now = vi.spyOn(Date, "now").mockReturnValue(1700000000000);
 		const first = saveCandidateList({
 			id: "a",
@@ -91,28 +91,42 @@ describe("candidate list load dialog", () => {
 			name: /후보 2개/,
 		});
 		expect(choices[0].textContent).toContain("예전 저장본");
-		expect(within(choices[0]).getByText("최근 불러온 목록")).toBeTruthy();
 		expect(within(choices[0]).getByText("국밥집 · 우동집")).toBeTruthy();
-		expect(within(choices[0]).getByText("후보 2개 · 분류 2개")).toBeTruthy();
-		expect(
-			[...choices[0].querySelectorAll("time")].map(
-				(element) => element.dateTime,
-			),
-		).toEqual([
-			new Date(1700000000000).toISOString(),
-			new Date(1700000002000).toISOString(),
-		]);
-		expect(within(choices[1]).getByText("불러온 기록 없음")).toBeTruthy();
+		expect(within(choices[0]).getByText("오늘 불러옴")).toBeTruthy();
+		expect(choices[1].querySelector("time")).toBeNull();
 	});
 
-	it("marks the default source when it was last imported without inventing a saved date", () => {
+	it("puts saved lists before presets and focuses the most useful one", async () => {
+		saveCandidateList({
+			id: "mine",
+			name: "내 목록",
+			items: [{ id: "one", name: "국밥집", category: "한식", included: true }],
+		});
+		harness();
+		open();
+		expect(
+			screen
+				.getAllByRole("region")
+				.map((section) => section.getAttribute("aria-label")),
+		).toEqual(["저장한 목록", "기본 목록"]);
+		await waitFor(() =>
+			expect(document.activeElement).toBe(
+				screen.getByRole("button", { name: /^내 목록 ?후보/ }),
+			),
+		);
+	});
+
+	it("dates only the preset that was imported", () => {
+		vi.spyOn(Date, "now").mockReturnValue(
+			new Date(2026, 5, 10, 9).getTime() - 24 * 60 * 60 * 1000,
+		);
 		recordCandidateListUse(defaultCandidateListSourceId);
+		vi.spyOn(Date, "now").mockReturnValue(new Date(2026, 5, 10, 9).getTime());
 		harness();
 		open();
 		const source = screen.getByRole("button", { name: /^기본 음식점 목록/ });
-		expect(within(source).getByText("최근 불러온 목록")).toBeTruthy();
-		expect(source.querySelectorAll("time")).toHaveLength(1);
-		expect(within(source).queryByText(/^저장 /)).toBeNull();
+		expect(within(source).getByText("어제 불러옴")).toBeTruthy();
+		expect(document.querySelectorAll("time")).toHaveLength(1);
 	});
 	it("opens above the current draft and cancel restores trigger focus without changes", async () => {
 		const { select } = harness();
