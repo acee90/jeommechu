@@ -119,21 +119,17 @@
 	color: #923a2c;
 	font-size: 12px;
 }
-@container (max-width: 350px) {
-	.picnic-options {
+/* Each step keeps these controls clear of the sound button at the opposite edge. */
+@container (max-width: 425px) {
+	.picnic-options:has([data-has-exclusions]) {
 		gap: 6px;
-	}
-	.picnic-options .picnic-exclusion,
-	.picnic-options .picnic-exclusion-count,
-	.picnic-options .picnic-history-button {
-		padding-inline: 8px;
-		gap: 5px;
-		font-size: 12px;
 	}
 	.picnic-exclusion-group[data-has-exclusions] .picnic-exclusion,
 	.picnic-exclusion-group[data-has-exclusions] .picnic-exclusion-count,
 	.picnic-exclusion-group[data-has-exclusions] + .picnic-history-button {
 		padding-inline: 6px;
+		gap: 5px;
+		font-size: 12px;
 	}
 	.picnic-exclusion-group[data-has-exclusions] .picnic-exclusion > span {
 		text-align: center;
@@ -145,11 +141,33 @@
 		display: none;
 	}
 }
-@container (max-width: 275px) {
+@container (max-width: 350px) {
+	.picnic-options {
+		gap: 6px;
+	}
+	.picnic-options .picnic-exclusion,
 	.picnic-options .picnic-history-button {
+		padding-inline: 8px;
+		gap: 5px;
+		font-size: 12px;
+	}
+}
+@container (max-width: 316px) {
+	.picnic-options .picnic-exclusion > span {
+		text-align: center;
+	}
+	.picnic-options .picnic-draw-word {
+		display: block;
+	}
+	.picnic-options .picnic-history-button svg {
+		display: none;
+	}
+	.picnic-exclusion-group[data-has-exclusions] + .picnic-history-button {
 		inline-size: 44px;
 	}
-	.picnic-history-button > span:not(.picnic-history-count) {
+	.picnic-exclusion-group[data-has-exclusions]
+		+ .picnic-history-button
+		> span:not(.picnic-history-count) {
 		display: none;
 	}
 	.picnic-exclusion-group[data-has-exclusions] + .picnic-history-button svg {
