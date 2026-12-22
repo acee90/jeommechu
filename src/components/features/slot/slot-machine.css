@@ -24,9 +24,14 @@
 }
 .slot-machine {
 	--row: clamp(3rem, 11cqi, 4.125rem);
+	--slot-payline: var(--surface);
 	position: relative;
 	inline-size: min(100%, 500px);
 	margin-inline: auto;
+}
+/* Gold is the win signal: keep it off until the reel has a winner. */
+.slot-machine[data-phase="done"] {
+	--slot-payline: var(--slot-highlight);
 }
 .slot-stage-main .slot-machine {
 	/* The art spans the board toolbar while the cabinet stays centered. */
@@ -118,7 +123,7 @@
 	background: linear-gradient(
 		to bottom,
 		var(--slot-barrel) 0 33.333%,
-		var(--slot-highlight) 33.333% 66.667%,
+		var(--slot-payline) 33.333% 66.667%,
 		var(--slot-barrel) 66.667% 100%
 	);
 	color: var(--slot-type);
@@ -222,6 +227,10 @@
 	font-size: 12px;
 	line-height: 1.4;
 	text-align: center;
+}
+/* The history popup is painted on the canvas, below this native text. */
+.slot-stage:has(.picnic-popup) .slot-hold-hint {
+	visibility: hidden;
 }
 .slot-hold-hint ~ .slot-reveal {
 	padding-block-start: 10px;

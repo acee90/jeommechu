@@ -16,6 +16,7 @@ import { useSpinInput } from "@/hooks/useSpinInput";
 import { type DrawView, defaultDrawView, readDrawView } from "@/lib/drawView";
 import type { RoomDraw } from "@/lib/lunchRoom";
 import type { PinballFrame } from "@/lib/pinball";
+import { revealInPane } from "@/lib/revealInPane";
 import { getSpinDeadline, type SpinDrive } from "@/lib/spinDrive";
 import DrawPresentationControls from "./DrawPresentationControls";
 import type { SpinAdjustment } from "./game-art/spin-motion";
@@ -200,12 +201,26 @@ export default function RoomGameStage({
 			: { onClick: onRedraw }
 		: primaryButtonProps;
 	const holdHintId = `${id}-hold`;
-	const showHoldHint = primarySpinInput || redrawSpinInput;
+	const redrawClosesVote = Boolean(
+		draw && showVoting && isHost && !voting.readOnly && canRedraw,
+	);
+	const showHoldHint = primarySpinInput || redrawSpinInput || redrawClosesVote;
 	const motionHint = showHoldHint && (
 		<p id={holdHintId} className={slot ? "slot-hold-hint" : "picnic-hold-hint"}>
-			길게 누르거나 다시 누르면 더 빨라져요
+			{redrawClosesVote
+				? "다시 돌리면 투표가 마감돼요"
+				: "길게 누르거나 다시 누르면 더 빨라져요"}
 		</p>
 	);
+	const slotReady = slot && hostCanStart && !draw;
+	const primaryButtonRef = wheel?.buttonRef;
+	useEffect(() => {
+		if (!slotReady) return;
+		const raf = requestAnimationFrame(() =>
+			revealInPane(primaryButtonRef?.current, true),
+		);
+		return () => cancelAnimationFrame(raf);
+	}, [slotReady, primaryButtonRef]);
 	const deadline = activeDrive
 		? activeDrive.stopAt
 		: round
@@ -538,7 +553,14 @@ export default function RoomGameStage({
 					{wheel && details}
 				</div>
 				{!wheel && details}
-				{wheel && !voting.readOnly && (
+				{wheel && !isHost && !result && (
+					<div className="picnic-spin-footer">
+						<p className="picnic-wait">
+							{phase === "idle" ? "방장의 추첨을 기다리는 중" : caption}
+						</p>
+					</div>
+				)}
+				{wheel && isHost && !voting.readOnly && (
 					<div className="picnic-spin-footer">
 						<Button
 							size="touch"
@@ -555,13 +577,13 @@ export default function RoomGameStage({
 							aria-busy={busy || undefined}
 							{...spinButtonProps}
 						>
-							{!isHost
-								? "방장 대기"
-								: busy
-									? caption
-									: (!result && wheel.candidates.length === 1) ||
-											(result && !canDriveRedraw && canRedraw)
-										? "마지막 후보 확정"
+							{busy
+								? caption
+								: (!result && wheel.candidates.length === 1) ||
+										(result && !canDriveRedraw && canRedraw)
+									? "마지막 후보 확정"
+									: result
+										? "다시 돌리기"
 										: "룰렛 돌리기"}
 						</Button>
 						{motionHint}

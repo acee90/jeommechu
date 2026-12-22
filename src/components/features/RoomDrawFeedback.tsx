@@ -8,6 +8,7 @@ import {
 	type VoteChoice,
 } from "@/hooks/useRoomFeedback";
 import type { RoomDraw } from "@/lib/lunchRoom";
+import { revealInPane } from "@/lib/revealInPane";
 import "./room-draw-feedback.css";
 
 export const choices = [
@@ -167,6 +168,19 @@ export function RoomFeedbackDetails({
 		canVote,
 		submit,
 	} = feedback;
+	const listsRef = useRef<HTMLFieldSetElement>(null);
+	const drawId = draw.id;
+	useEffect(() => {
+		if (!drawId || mode !== "results" || readOnly) return;
+		// Wait for the result heading to take focus before moving the pane.
+		const raf = requestAnimationFrame(() =>
+			revealInPane(
+				listsRef.current?.querySelector(".room-feedback-tally-heading"),
+				reducedMotion,
+			),
+		);
+		return () => cancelAnimationFrame(raf);
+	}, [drawId, mode, readOnly, reducedMotion]);
 
 	return (
 		<section
@@ -196,7 +210,7 @@ export function RoomFeedbackDetails({
 				</span>
 				{statusMessage}
 			</output>
-			<fieldset className="room-feedback-lists">
+			<fieldset className="room-feedback-lists" ref={listsRef}>
 				<legend className="sr-only">이번 추첨 결과 투표</legend>
 				{choices.map(({ vote, label }) => {
 					const voters = vote === "up" ? upVotes : downVotes;

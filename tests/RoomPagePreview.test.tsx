@@ -103,6 +103,8 @@ function expectWaitingCandidateCount(count: number) {
 	).toBeTruthy();
 }
 
+const finishIntake = /^(추첨하러 가기|마감하고 추첨하기)$/;
+
 describe("Storybook room page with the local transport adapter", () => {
 	it("opens the editor on an empty room and preserves an added candidate when loading is cancelled", async () => {
 		renderPage(true, "editing", 0);
@@ -111,7 +113,7 @@ describe("Storybook room page with the local transport adapter", () => {
 		expect(screen.queryByRole("button", { name: "슬롯 돌리기" })).toBeNull();
 		expect(screen.getByRole("button", { name: "추가하기" })).toBeTruthy();
 		expect(
-			screen.getByRole("button", { name: "마감" }).matches(":disabled"),
+			screen.getByRole("button", { name: finishIntake }).matches(":disabled"),
 		).toBe(true);
 		await addCandidate("처음 작성한 후보");
 
@@ -126,7 +128,7 @@ describe("Storybook room page with the local transport adapter", () => {
 		).toBeTruthy();
 
 		await act(async () => {
-			fireEvent.click(screen.getByRole("button", { name: "마감" }));
+			fireEvent.click(screen.getByRole("button", { name: finishIntake }));
 		});
 		expectWaitingCandidateCount(1);
 		expect(
@@ -147,7 +149,7 @@ describe("Storybook room page with the local transport adapter", () => {
 		expect(screen.queryByRole("alertdialog")).toBeNull();
 		expect(candidateName(1).value).toBe(sampleLunchPlaces[0].name);
 		await act(async () => {
-			fireEvent.click(screen.getByRole("button", { name: "마감" }));
+			fireEvent.click(screen.getByRole("button", { name: finishIntake }));
 		});
 		expectWaitingCandidateCount(sampleLunchPlaces.length);
 		expect(
@@ -193,7 +195,7 @@ describe("Storybook room page with the local transport adapter", () => {
 			screen.getByRole("button", { name: "닫기 전 추가한 후보 이름 수정" }),
 		).toBeTruthy();
 		await act(async () => {
-			fireEvent.click(screen.getByRole("button", { name: "마감" }));
+			fireEvent.click(screen.getByRole("button", { name: finishIntake }));
 		});
 		expectWaitingCandidateCount(13);
 		expect(
@@ -246,7 +248,7 @@ describe("Storybook room page with the local transport adapter", () => {
 		).toBe(false);
 		act(() => vi.advanceTimersByTime(12000));
 		expect(screen.getByText("0명 참여")).toBeTruthy();
-		fireEvent.click(screen.getByRole("button", { name: "슬롯 돌리기" }));
+		fireEvent.click(screen.getByRole("button", { name: "다시 돌리기" }));
 		expect(
 			screen.queryByRole("region", { name: "실시간 투표 현황" }),
 		).toBeNull();
@@ -263,7 +265,7 @@ describe("Storybook room page with the local transport adapter", () => {
 	it("acknowledges the host ballot before starting the next spin and freezes it in the archived round", () => {
 		renderPage(true, "result");
 		const next = screen.getByRole("button", {
-			name: "슬롯 돌리기",
+			name: "다시 돌리기",
 		});
 		expect(next.matches(":disabled")).toBe(false);
 		fireEvent.click(screen.getByRole("button", { name: "좋아요 투표" }));
@@ -408,7 +410,7 @@ describe("Storybook room page with the local transport adapter", () => {
 		expect(screen.queryByRole("dialog", { name: "후보 편집" })).toBeNull();
 		expect(screen.getByRole("heading", { name: "후보 편집" })).toBeTruthy();
 		await act(async () => {
-			fireEvent.click(screen.getByRole("button", { name: "마감" }));
+			fireEvent.click(screen.getByRole("button", { name: finishIntake }));
 		});
 		expectWaitingCandidateCount(11);
 		expect(
@@ -454,7 +456,7 @@ describe("Storybook room page with the local transport adapter", () => {
 		).toHaveLength(12);
 
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expectWaitingCandidateCount(11);
 		expect(document.querySelector(".room-game-filter")).toBeNull();
@@ -483,7 +485,7 @@ describe("Storybook room page with the local transport adapter", () => {
 		expect(
 			screen.getByRole("region", { name: "실시간 투표 현황" }),
 		).toBeTruthy();
-		expect(screen.getByRole("button", { name: "슬롯 돌리기" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "다시 돌리기" })).toBeTruthy();
 		expect(
 			screen.getByRole("button", {
 				name: "후보",
@@ -537,7 +539,7 @@ describe("Storybook room page with the local transport adapter", () => {
 		expect(
 			screen.getByRole("region", { name: "실시간 투표 현황" }),
 		).toBeTruthy();
-		expect(screen.getByRole("button", { name: "슬롯 돌리기" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "다시 돌리기" })).toBeTruthy();
 		expect(
 			screen.getByRole("button", {
 				name: "후보",
@@ -552,7 +554,7 @@ describe("Storybook room page with the local transport adapter", () => {
 			screen.getByRole("switch", { name: "중복 없이 추첨 · 뽑힌 후보 제외" });
 		await act(async () => fireEvent.click(switchForDrawn()));
 		expect(
-			screen.getByRole("button", { name: "슬롯 돌리기" }).matches(":disabled"),
+			screen.getByRole("button", { name: "다시 돌리기" }).matches(":disabled"),
 		).toBe(true);
 		await act(async () =>
 			fireEvent.click(screen.getByRole("button", { name: "후보" })),
@@ -570,10 +572,10 @@ describe("Storybook room page with the local transport adapter", () => {
 			screen.queryByRole("switch", { name: "중복 없이 추첨 · 뽑힌 후보 제외" }),
 		).toBeNull();
 		expect(
-			screen.getByRole("button", { name: "마감" }).matches(":disabled"),
+			screen.getByRole("button", { name: finishIntake }).matches(":disabled"),
 		).toBe(false);
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expect(screen.queryByRole("heading", { name: "추첨" })).toBeNull();
 		expectWaitingCandidateCount(0);
@@ -603,7 +605,7 @@ describe("Storybook room page with the local transport adapter", () => {
 		expect(screen.getByRole("heading", { name: "후보 편집" })).toBeTruthy();
 		expect(screen.queryByRole("button", { name: "슬롯 돌리기" })).toBeNull();
 		await act(async () => {
-			fireEvent.click(screen.getByRole("button", { name: "마감" }));
+			fireEvent.click(screen.getByRole("button", { name: finishIntake }));
 		});
 		expect(
 			screen.getByRole("button", { name: "슬롯 돌리기" }).matches(":disabled"),

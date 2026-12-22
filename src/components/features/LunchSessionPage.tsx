@@ -644,8 +644,7 @@ export default function LunchSessionPage({
 					<>
 						{connected && !hostOnline && (
 							<p className="room-host-offline">
-								방장이 오프라인입니다. 채팅하며 기다릴 수 있고, 방은 종료
-								시각까지 유지됩니다.
+								방장이 나갔어요. 돌아오면 이어서 추첨할 수 있어요.
 							</p>
 						)}
 						<p
@@ -716,6 +715,9 @@ export default function LunchSessionPage({
 											: undefined
 									}
 									onStart={start}
+									onFocusDraw={() =>
+										drawButtonRef.current?.focus({ preventScroll: true })
+									}
 								>
 									{(requestStart, exclusion, gameCandidates) => (
 										<section

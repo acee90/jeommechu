@@ -57,7 +57,9 @@ afterEach(() => {
 });
 async function draw() {
 	await act(async () =>
-		fireEvent.click(screen.getByRole("button", { name: "슬롯 돌리기" })),
+		fireEvent.click(
+			screen.getByRole("button", { name: /^(슬롯|다시) 돌리기$/ }),
+		),
 	);
 	await act(async () => vi.advanceTimersByTime(15000));
 }
@@ -84,6 +86,8 @@ async function addCandidate(value: string) {
 		fireEvent.click(quickAdd.getByRole("button", { name: "후보 추가" })),
 	);
 }
+
+const finishIntake = /^(추첨하러 가기|마감하고 추첨하기)$/;
 
 describe("shared solo game screen", () => {
 	it("keeps unknown private rooms out of the shared room service", () => {
@@ -122,7 +126,7 @@ describe("shared solo game screen", () => {
 		expect(screen.queryByRole("button", { name: /좋아요/ })).toBeNull();
 		expect(screen.queryByRole("button", { name: /싫어요/ })).toBeNull();
 		expect(screen.queryByText(/명 참여/)).toBeNull();
-		expect(screen.getByRole("button", { name: "슬롯 돌리기" })).toBe(spin);
+		expect(screen.getByRole("button", { name: "다시 돌리기" })).toBe(spin);
 		expect(controls?.querySelectorAll("button")).toHaveLength(1);
 		expect(controls?.closest(".slot-machine")?.querySelector("canvas")).toBe(
 			canvas,
@@ -133,7 +137,7 @@ describe("shared solo game screen", () => {
 		const { roomId } = renderRoom();
 		await draw();
 		const first = readSoloRoom(roomId)?.snapshot.draw;
-		const redraw = screen.getByRole("button", { name: "슬롯 돌리기" });
+		const redraw = screen.getByRole("button", { name: "다시 돌리기" });
 		await act(async () => {
 			fireEvent.click(redraw);
 			fireEvent.click(redraw);
@@ -158,7 +162,7 @@ describe("shared solo game screen", () => {
 		);
 		await addCandidate("분식집");
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expect(readSoloRoom(roomId)?.snapshot.history[0]).toEqual(firstRecord);
 		expect(drawFromSoloEntropy).toHaveBeenCalledTimes(1);
@@ -228,9 +232,9 @@ describe("shared solo game screen", () => {
 			within(loadDialog).queryByRole("button", { name: /방 멤버/ }),
 		).toBeNull();
 		fireEvent.click(within(loadDialog).getByRole("button", { name: "취소" }));
-		expect(screen.getByRole("button", { name: "마감" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: finishIntake })).toBeTruthy();
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expect(screen.getByRole("button", { name: "슬롯 돌리기" })).toBeTruthy();
 	});
@@ -298,7 +302,7 @@ describe("shared solo game screen", () => {
 		);
 		await addCandidate("새 후보");
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		first.unmount();
 		render(<SoloLunchRoomPage roomId={first.roomId} />);

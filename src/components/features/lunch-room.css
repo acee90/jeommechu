@@ -82,7 +82,7 @@
 .room-host-badge {
 	border-radius: var(--control-radius);
 	padding-inline: 4px;
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: 650;
 	color: var(--accent-foreground);
 	background: var(--surface);
@@ -91,7 +91,14 @@
 	flex-shrink: 0;
 }
 .room-info-trigger {
+	position: relative;
 	color: var(--muted);
+}
+/* Extend the hit area to 44px without growing the title row. */
+.room-info-trigger::after {
+	content: "";
+	position: absolute;
+	inset: -6px;
 }
 .room-info[data-open="true"] > .room-info-trigger {
 	color: var(--accent-foreground);
@@ -149,8 +156,9 @@
 	font-size: 11px;
 }
 .room-host-offline {
-	border-inline-start: 3px solid #8b967d;
-	background: #edf2e3;
+	border: 1px solid #d2bc6d;
+	border-radius: var(--control-radius);
+	background: #fff8dd;
 	padding: 10px 12px;
 	font-size: 13px;
 	line-height: 1.6;

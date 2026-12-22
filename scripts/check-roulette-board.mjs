@@ -53,7 +53,9 @@ try {
 	await page.goto(new URL(joinPath, origin).href);
 	await page.getByRole("textbox", { name: "닉네임" }).fill("방장");
 	await page.getByRole("button", { name: "입장하기" }).click();
-	await page.getByRole("button", { name: "마감", exact: true }).click();
+	await page
+		.getByRole("button", { name: "추첨하러 가기", exact: true })
+		.click();
 	const gamePicker = page.getByRole("button", { name: "게임 변경" });
 	if (await gamePicker.isVisible()) {
 		await gamePicker.click();
@@ -130,9 +132,17 @@ try {
 		);
 		const spin = board.locator(".picnic-spin-footer button");
 		await spin.scrollIntoViewIfNeeded();
-		const footerOffset = await spin.evaluate(
-			(el) => el.offsetTop + el.parentElement.offsetTop,
-		);
+		// The footer is sticky on small screens, so compare it at the same scroll position.
+		const readFooterOffset = () =>
+			spin.evaluate((el) => {
+				const pane = el.closest(".room-primary-column");
+				const scroll = pane.scrollTop;
+				pane.scrollTop = 0;
+				const offset = el.offsetTop + el.parentElement.offsetTop;
+				pane.scrollTop = scroll;
+				return offset;
+			});
+		const footerOffset = await readFooterOffset();
 		const idleHeight = (await board.boundingBox()).height;
 		const panelHeight = (await panel.boundingBox()).height;
 		await spin.click();
@@ -218,11 +228,8 @@ try {
 			await board.getByRole("heading", { name: "실시간 투표 현황" }).count(),
 			0,
 		);
-		assert.equal(await board.getByText(/투표가 마감돼요/).count(), 0);
-		assert.equal(
-			await spin.evaluate((el) => el.offsetTop + el.parentElement.offsetTop),
-			footerOffset,
-		);
+		assert.equal(await board.getByText(/투표가 마감돼요/).count(), 1);
+		assert.equal(await readFooterOffset(), footerOffset);
 		const lists = board.locator(".picnic-sheet .room-feedback-list ul");
 		const listHeights = () =>
 			lists.evaluateAll((nodes) => nodes.map((list) => list.clientHeight));
@@ -438,7 +445,9 @@ try {
 	const nameField = page.getByRole("textbox", { name: "1번 후보 이름" });
 	await nameField.fill("된장찌개");
 	await nameField.press("Enter");
-	await page.getByRole("button", { name: "마감", exact: true }).click();
+	await page
+		.getByRole("button", { name: "추첨하러 가기", exact: true })
+		.click();
 	await history.press("Enter");
 	await popup.getByText("현재 후보로 당첨된 내역이 없어요.").waitFor();
 	const previous = popup.getByRole("checkbox", { name: "이전 게임 포함" });

@@ -87,6 +87,7 @@ export default function RoomLifecyclePanel({
 	showResult,
 	onEditResult,
 	onStart,
+	onFocusDraw,
 	children,
 }: {
 	room: Room;
@@ -97,6 +98,7 @@ export default function RoomLifecyclePanel({
 	showResult: boolean;
 	onEditResult?: () => boolean;
 	onStart: (options?: RoomDrawStartOptions) => boolean;
+	onFocusDraw?: () => void;
 	children: (
 		requestStart: (
 			options?: Pick<RoomDrawStartOptions, "driveId" | "driveStartIndex">,
@@ -154,6 +156,7 @@ export default function RoomLifecyclePanel({
 	const phaseTitleRef = useRef<HTMLHeadingElement>(null);
 	const editorTitleRef = useRef<HTMLHeadingElement>(null);
 	const focusEditorRef = useRef(false);
+	const focusDrawRef = useRef(false);
 	const editPending = (room.nextPending || pending) && focusEditorRef.current;
 	useEffect(() => {
 		if (!focusEditorRef.current || locked) return;
@@ -161,6 +164,12 @@ export default function RoomLifecyclePanel({
 		if (phase === "editing" || editingSwitch)
 			(editorTitleRef.current ?? phaseTitleRef.current)?.focus();
 	}, [locked, phase, editingSwitch]);
+	useEffect(() => {
+		if (!focusDrawRef.current || locked || phase !== "waiting") return;
+		focusDrawRef.current = false;
+		// The pressed button left with the editor; do not take focus from elsewhere.
+		if (document.activeElement === document.body) onFocusDraw?.();
+	}, [locked, phase, onFocusDraw]);
 	const preparedSwitchTarget = useRef<DrawView | null>(null);
 	const prepareSwitchEditRef = useRef((nextRevision: number) => {
 		void nextRevision;
@@ -516,7 +525,10 @@ export default function RoomLifecyclePanel({
 			if (unsaved && !(await applyEdit())) return;
 			if (action === "open") await room.openIntake();
 			else if (action === "close") await room.closeIntake();
-			else await room.finalizeIntake();
+			else {
+				focusDrawRef.current = true;
+				await room.finalizeIntake();
+			}
 		} finally {
 			stageRequest.current = false;
 			setStagePending(null);
@@ -708,6 +720,7 @@ export default function RoomLifecyclePanel({
 				<Button
 					ref={candidatesButtonRef}
 					variant="outline"
+					size="touch"
 					aria-describedby={`${id}-candidate-count`}
 					title={
 						isHost && onEditResult && !solo
@@ -806,7 +819,7 @@ export default function RoomLifecyclePanel({
 					{!isHost && (
 						<p className="room-intake-description">
 							{phase === "editing"
-								? "방장이 후보 목록을 편집하고 있습니다. 편집을 마치거나 추천 접수를 열 때까지 기다려 주세요."
+								? "방장이 후보를 고르고 있어요. 곧 추천을 받거나 추첨을 시작해요."
 								: phase === "collecting"
 									? "추천할 후보를 추가해 주세요. 방장이 마감하면 추첨 화면으로 돌아갑니다."
 									: "접수가 종료되었습니다. 방장이 목록을 확인하고 있습니다. 다시 열리면 추천을 이어갈 수 있어요."}
@@ -854,6 +867,7 @@ export default function RoomLifecyclePanel({
 									</>
 								) : (
 									<Button
+										size="touch"
 										disabled={
 											locked ||
 											!sameDraftStage ||
@@ -861,7 +875,11 @@ export default function RoomLifecyclePanel({
 										}
 										onClick={() => void changeStage("finalize")}
 									>
-										{stagePending === "finalize" ? "마감 중…" : "마감"}
+										{stagePending === "finalize"
+											? "이동 중…"
+											: phase === "collecting"
+												? "마감하고 추첨하기"
+												: "추첨하러 가기"}
 									</Button>
 								)
 							}
@@ -1074,6 +1092,7 @@ export default function RoomLifecyclePanel({
 
 										<Button
 											type="submit"
+											size="touch"
 											disabled={
 												phase !== "collecting" ||
 												locked ||
@@ -1086,7 +1105,7 @@ export default function RoomLifecyclePanel({
 									</div>
 									<Button
 										variant="ghost"
-										size="sm"
+										size="touch"
 										className="room-recommend-category"
 										aria-haspopup="dialog"
 										aria-label="추천 후보 분류 변경"
@@ -1116,16 +1135,17 @@ export default function RoomLifecyclePanel({
 									<li key={candidate.id}>
 										<div>
 											<strong>{candidate.name}</strong>
-											<div className="room-recommend-row-meta">
-												{candidate.ownerName ? (
-													<RoomCandidateAuthor name={candidate.ownerName} />
-												) : (
-													<small>방장 후보</small>
-												)}
-												{exclusionReason(candidate) !== "추첨 포함" && (
-													<small>{exclusionReason(candidate)}</small>
-												)}
-											</div>
+											{(candidate.ownerName ||
+												exclusionReason(candidate) !== "추첨 포함") && (
+												<div className="room-recommend-row-meta">
+													{candidate.ownerName && (
+														<RoomCandidateAuthor name={candidate.ownerName} />
+													)}
+													{exclusionReason(candidate) !== "추첨 포함" && (
+														<small>{exclusionReason(candidate)}</small>
+													)}
+												</div>
+											)}
 										</div>
 										<span className="room-recommend-row-category">
 											{candidate.category || "미분류"}

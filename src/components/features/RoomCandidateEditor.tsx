@@ -522,7 +522,7 @@ export default function RoomCandidateEditor({
 							ref={menuRef}
 							variant="outline"
 							size="icon"
-							className="room-simple-actions-trigger"
+							className="room-simple-actions-trigger size-11"
 							aria-label="목록 작업"
 							disabled={disabled}
 						>

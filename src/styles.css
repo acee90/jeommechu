@@ -84,6 +84,11 @@ select,
 textarea {
 	font: inherit;
 }
+/* The browser default fades placeholders below readable contrast. */
+::placeholder {
+	color: var(--muted);
+	opacity: 1;
+}
 button,
 a,
 input,

@@ -27,6 +27,7 @@ import {
 	WIDTH,
 } from "@/lib/pinball/board";
 import { shuttles, shuttleX } from "@/lib/pinball/shuttles";
+import { revealInPane } from "@/lib/revealInPane";
 import PinballCourse, { ballColor } from "./Course";
 import "./pinball.css";
 
@@ -82,6 +83,19 @@ export default function PinballStage({
 	const [expanded, setExpanded] = useState(false);
 	const rankingId = useId();
 	const rankingToggle = useRef<HTMLButtonElement>(null);
+	const rankingList = useRef<HTMLOListElement>(null);
+	const body = useRef<HTMLDivElement>(null);
+	const startedHere = useRef(false);
+	useEffect(() => {
+		if (!running) return;
+		revealInPane(body.current, reduced);
+		// The start button leaves the page, so hand its focus to the live ranking.
+		if (startedHere.current && document.activeElement === document.body)
+			(rankingToggle.current ?? rankingList.current)?.focus({
+				preventScroll: true,
+			});
+		startedHere.current = false;
+	}, [running, reduced]);
 	const showCourse = !ranking && !(reduced && running);
 	const courseCount = Math.min(candidates.length, maxPinballCandidates);
 	const top = startTop(courseCount);
@@ -302,6 +316,7 @@ export default function PinballStage({
 			<output className="sr-only">{announcement}</output>
 			<div
 				className="pinball-body"
+				ref={body}
 				data-result={ranking || (reduced && running) ? true : undefined}
 			>
 				{showCourse && (
@@ -368,6 +383,7 @@ export default function PinballStage({
 							</p>
 						)}
 						<ol
+							ref={rankingList}
 							id={rankingId}
 							onKeyDown={(event) => {
 								if (showCourse && expanded && event.key === "Escape") {
@@ -470,15 +486,16 @@ export default function PinballStage({
 							ref={buttonRef}
 							size="touch"
 							disabled={!canStart || overLimit}
-							onClick={start}
+							onClick={() => {
+								startedHere.current = true;
+								start();
+							}}
 						>
 							경주 시작
 						</Button>
 					) : (
 						!overLimit && (
-							<p className="pinball-note">
-								방장이 경주를 시작하면 함께 관전할 수 있어요.
-							</p>
+							<p className="pinball-note">방장의 추첨을 기다리는 중</p>
 						)
 					)}
 				</div>

@@ -118,7 +118,11 @@ export default function SlotMachine({
 		: phase === "fetching"
 			? "슬롯 준비 중"
 			: "추첨 중";
-	const action = !done && count === 1 ? "마지막 후보 확정" : "슬롯 돌리기";
+	const action = done
+		? "다시 돌리기"
+		: count === 1
+			? "마지막 후보 확정"
+			: "슬롯 돌리기";
 	return (
 		<div
 			className="slot-machine"
@@ -130,7 +134,9 @@ export default function SlotMachine({
 			<div className="slot-cabinet" ref={cabinetRef}>
 				<div className="slot-plaque">
 					<span className="slot-rule" aria-hidden="true" />
-					<span className="slot-plaque-label">슬롯머신</span>
+					<span className="slot-plaque-label">
+						{done ? "당첨" : "슬롯머신"}
+					</span>
 					<span className="slot-rule" aria-hidden="true" />
 				</div>
 				<div className="slot-bezel">

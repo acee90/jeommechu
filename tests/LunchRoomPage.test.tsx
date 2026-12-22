@@ -186,6 +186,8 @@ function saveDraftBeforeStage() {
 	fireEvent.click(screen.getByRole("switch", { name: "후보 추천받기" }));
 }
 
+const finishIntake = /^(추첨하러 가기|마감하고 추첨하기)$/;
+
 describe("local chat delivery display", () => {
 	function localChat(delivery: "sending" | "failed" | "unconfirmed") {
 		return {
@@ -677,7 +679,7 @@ describe("current result feedback and frozen history", () => {
 			),
 		).toBeTruthy();
 		expect(room.startDraw).not.toHaveBeenCalled();
-		fireEvent.click(screen.getByRole("button", { name: "룰렛 돌리기" }));
+		fireEvent.click(screen.getByRole("button", { name: "다시 돌리기" }));
 		expect(room.startDraw).toHaveBeenCalledExactlyOnceWith({
 			previousDrawId: current.id,
 			expectedRevision: 6,
@@ -695,7 +697,7 @@ describe("current result feedback and frozen history", () => {
 		room.snapshot = snapshot({ draw: current, status: "result" });
 		const view = render(<LunchRoomPage roomId={roomId} />);
 		const next = screen.getByRole("button", {
-			name: viewMode === "wheel" ? "룰렛 돌리기" : "슬롯 돌리기",
+			name: "다시 돌리기",
 		});
 		expect(next.matches(":disabled")).toBe(false);
 		expect(
@@ -900,7 +902,7 @@ describe("current result feedback and frozen history", () => {
 			viewMode: "slot-v1",
 		});
 		render(<LunchRoomPage roomId={roomId} />);
-		fireEvent.click(screen.getByRole("button", { name: "슬롯 돌리기" }));
+		fireEvent.click(screen.getByRole("button", { name: "다시 돌리기" }));
 		expect(room.startDraw).toHaveBeenCalledWith(
 			expect.objectContaining({ previousDrawId: current.id }),
 		);
@@ -1904,11 +1906,8 @@ describe("synchronized lunch room UI", () => {
 		expect(within(popup).queryByRole("textbox")).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: "후보" }));
 		expect(screen.queryByRole("region", { name: "후보 목록" })).toBeNull();
-		expect(
-			screen
-				.getByRole("button", { name: "방장이 추첨을 시작할 때까지 대기" })
-				.matches(":disabled"),
-		).toBe(true);
+		expect(screen.getByText("방장의 추첨을 기다리는 중")).toBeTruthy();
+		expect(screen.queryByRole("button", { name: /돌리기|대기/ })).toBeNull();
 	});
 
 	it("provides intake close and immediate finalization without a roulette on the list screen", async () => {
@@ -1922,7 +1921,7 @@ describe("synchronized lunch room UI", () => {
 		const view = render(<LunchRoomPage roomId={roomId} />);
 		expect(screen.queryByRole("region", { name: "룰렛" })).toBeNull();
 		const list = screen.getByRole("list", { name: "후보 편집 목록" });
-		const actions = screen.getByRole("button", { name: "마감" })
+		const actions = screen.getByRole("button", { name: finishIntake })
 			.parentElement as HTMLElement;
 		const input = screen.getByRole("searchbox", { name: "후보 검색" });
 		expect(within(list).getAllByRole("listitem")).toHaveLength(
@@ -1937,13 +1936,15 @@ describe("synchronized lunch room UI", () => {
 		expect(
 			screen.getAllByRole("switch", { name: "후보 추천받기" }),
 		).toHaveLength(1);
-		expect(screen.getAllByRole("button", { name: "마감" })).toHaveLength(1);
+		expect(screen.getAllByRole("button", { name: finishIntake })).toHaveLength(
+			1,
+		);
 		await act(async () =>
 			fireEvent.click(screen.getByRole("switch", { name: "후보 추천받기" })),
 		);
 		expect(room.closeIntake).toHaveBeenCalledOnce();
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expect(room.finalizeIntake).toHaveBeenCalledOnce();
 		updateRoom(view, {
@@ -2752,10 +2753,10 @@ describe("synchronized lunch room UI", () => {
 			}),
 		).toBeNull();
 		expect(
-			screen.getByRole("button", { name: "마감" }).matches(":disabled"),
+			screen.getByRole("button", { name: finishIntake }).matches(":disabled"),
 		).toBe(false);
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expect(room.finalizeIntake).toHaveBeenCalledOnce();
 		expect(room.updateRoomOptions).not.toHaveBeenCalled();
@@ -2908,7 +2909,7 @@ describe("synchronized lunch room UI", () => {
 		expect(screen.getByRole("heading", { name: "후보 편집" })).toBeTruthy();
 		expect(
 			screen
-				.getByRole("button", { name: "마감" })
+				.getByRole("button", { name: finishIntake })
 				.closest(".room-simple-heading"),
 		).not.toBeNull();
 		expect(screen.getByRole("switch", { name: "후보 추천받기" })).toBeTruthy();
@@ -2923,7 +2924,7 @@ describe("synchronized lunch room UI", () => {
 		expect(screen.getByRole("heading", { name: "후보 편집" })).toBeTruthy();
 		expect(room.finalizeIntake).not.toHaveBeenCalled();
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expect(room.finalizeIntake).toHaveBeenCalledOnce();
 		expect(room.startDraw).not.toHaveBeenCalled();
@@ -2933,14 +2934,27 @@ describe("synchronized lunch room UI", () => {
 		expect(screen.getByRole("button", { name: "룰렛 돌리기" })).toBeTruthy();
 	});
 
+	it("moves keyboard focus to the draw button after finishing the list", async () => {
+		room.self = { id: "host-client", isHost: true };
+		room.snapshot = snapshot({ status: "editing", viewMode: "slot-v1" });
+		const view = render(<LunchRoomPage roomId={roomId} />);
+		const finish = screen.getByRole("button", { name: finishIntake });
+		finish.focus();
+		await act(async () => fireEvent.click(finish));
+		updateRoom(view, {
+			snapshot: snapshot({ status: "waiting", viewMode: "slot-v1" }),
+		});
+		expect(document.activeElement).toBe(
+			screen.getByRole("button", { name: "슬롯 돌리기" }),
+		);
+	});
+
 	it("keeps guests informed and read-only in the initial editing stage", () => {
 		room.snapshot = snapshot({ status: "editing" });
 		render(<LunchRoomPage roomId={roomId} />);
-		expect(
-			screen.getByText(/방장이 후보 목록을 편집하고 있습니다/),
-		).toBeTruthy();
+		expect(screen.getByText(/방장이 후보를 고르고 있어요/)).toBeTruthy();
 		expect(screen.queryByRole("button", { name: "편집하기" })).toBeNull();
-		expect(screen.queryByRole("button", { name: "마감" })).toBeNull();
+		expect(screen.queryByRole("button", { name: finishIntake })).toBeNull();
 		expect(screen.queryByRole("textbox", { name: "후보 추천" })).toBeNull();
 		expect(screen.queryByRole("region", { name: "룰렛" })).toBeNull();
 		expect(screen.getByText(sampleLunchPlaces[0].name)).toBeTruthy();
@@ -2954,7 +2968,7 @@ describe("synchronized lunch room UI", () => {
 		const view = render(<LunchRoomPage roomId={roomId} />);
 		const title = candidateName(1) as HTMLInputElement;
 		fireEvent.change(title, { target: { value: "내 초안" } });
-		expect(screen.getByRole("button", { name: "마감" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: finishIntake })).toBeTruthy();
 		updateRoom(view, {
 			snapshot: snapshot({
 				status: "reviewing",
@@ -3061,7 +3075,7 @@ describe("synchronized lunch room UI", () => {
 		const title = candidateName(1) as HTMLInputElement;
 		fireEvent.change(title, { target: { value: "마감 전 편집" } });
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expect(room.editRoom).toHaveBeenCalledWith({
 			baseVersion: 1,
@@ -3075,7 +3089,7 @@ describe("synchronized lunch room UI", () => {
 		expect(screen.getByRole("heading", { name: "후보 편집" })).toBeTruthy();
 		vi.mocked(room.editRoom).mockResolvedValue(true);
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expect(room.finalizeIntake).toHaveBeenCalledOnce();
 		expect(vi.mocked(room.editRoom).mock.invocationCallOrder[1]).toBeLessThan(
@@ -3092,7 +3106,7 @@ describe("synchronized lunch room UI", () => {
 		expect(screen.getByRole("button", { name: "추가하기" })).toBeTruthy();
 		expect(screen.queryByRole("region", { name: "룰렛" })).toBeNull();
 		expect(
-			screen.getByRole("button", { name: "마감" }).matches(":disabled"),
+			screen.getByRole("button", { name: finishIntake }).matches(":disabled"),
 		).toBe(true);
 		await addCandidate("마지막 후보");
 		setCandidateCategory(1, "우리 팀 취향");
@@ -3104,7 +3118,7 @@ describe("synchronized lunch room UI", () => {
 				}),
 		);
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		const saved = vi.mocked(room.editRoom).mock.calls[0][0];
 		expect(saved.baseVersion).toBe(1);
@@ -3423,7 +3437,7 @@ describe("synchronized lunch room UI", () => {
 			).checked,
 		).toBe(false);
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expect(room.editRoom).toHaveBeenCalledOnce();
 		expect(room.updateGameFilter).not.toHaveBeenCalled();
@@ -3473,7 +3487,7 @@ describe("synchronized lunch room UI", () => {
 			}),
 		);
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expect(room.updateGameFilter).toHaveBeenCalledOnce();
 		expect(room.editRoom).not.toHaveBeenCalled();
@@ -3488,7 +3502,7 @@ describe("synchronized lunch room UI", () => {
 		).toBe(false);
 		vi.mocked(room.updateGameFilter).mockResolvedValue(true);
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expect(room.updateGameFilter).toHaveBeenCalledTimes(2);
 		expect(room.finalizeIntake).toHaveBeenCalledOnce();
@@ -3512,7 +3526,7 @@ describe("synchronized lunch room UI", () => {
 			}),
 		);
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		const filter = { categories: null, excludedIds: [sampleLunchPlaces[0].id] };
 		expect(room.updateGameFilter).toHaveBeenCalledExactlyOnceWith(filter);
@@ -3536,7 +3550,7 @@ describe("synchronized lunch room UI", () => {
 			).checked,
 		).toBe(false);
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expect(room.updateGameFilter).toHaveBeenCalledTimes(1);
 		expect(room.editRoom).not.toHaveBeenCalled();
@@ -3566,7 +3580,7 @@ describe("synchronized lunch room UI", () => {
 			}),
 		});
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expect(
 			within(screen.getByRole("region", { name: "후보 편집" })).getByRole(
@@ -3649,7 +3663,7 @@ describe("synchronized lunch room UI", () => {
 		fireEvent.click(filterButton());
 		fireEvent.click(screen.getByRole("button", { name: "필터 초기화" }));
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		const savedCandidates = vi.mocked(room.editRoom).mock.calls[0][0]
 			.candidates;
@@ -3673,7 +3687,7 @@ describe("synchronized lunch room UI", () => {
 		await act(async () => filterAcknowledgments[0](false));
 		expect(room.finalizeIntake).not.toHaveBeenCalled();
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expect(room.editRoom).toHaveBeenCalledOnce();
 		expect(room.updateGameFilter).toHaveBeenCalledTimes(2);
@@ -3741,7 +3755,7 @@ describe("synchronized lunch room UI", () => {
 		expect(screen.queryByText(/미적용 변경 있음/)).toBeNull();
 		expect(room.updateGameFilter).not.toHaveBeenCalled();
 		await act(async () =>
-			fireEvent.click(screen.getByRole("button", { name: "마감" })),
+			fireEvent.click(screen.getByRole("button", { name: finishIntake })),
 		);
 		expect(room.finalizeIntake).toHaveBeenCalledOnce();
 		expect(room.editRoom).toHaveBeenCalledOnce();
@@ -3762,7 +3776,9 @@ describe("synchronized lunch room UI", () => {
 		expect(
 			within(header).getByRole("switch", { name: "후보 추천받기" }),
 		).toBeTruthy();
-		expect(within(header).getByRole("button", { name: "마감" })).toBeTruthy();
+		expect(
+			within(header).getByRole("button", { name: finishIntake }),
+		).toBeTruthy();
 		const name = sampleLunchPlaces[0].name;
 		const included = screen.getByRole("checkbox", {
 			name: `${name} 추첨 포함`,
@@ -4024,7 +4040,7 @@ describe("synchronized lunch room UI", () => {
 		expect(
 			board.queryByRole("heading", { name: "실시간 투표 현황" }),
 		).toBeNull();
-		expect(board.queryByText(/투표가 마감돼요/)).toBeNull();
+		expect(board.getByText("다시 돌리면 투표가 마감돼요")).toBeTruthy();
 		expect(board.queryByRole("button", { name: /당첨 제외 후보/ })).toBeNull();
 		fireEvent.click(board.getByRole("button", { name: "당첨 내역 열기" }));
 		const history = within(screen.getByRole("dialog", { name: "당첨 내역" }));
@@ -4034,9 +4050,9 @@ describe("synchronized lunch room UI", () => {
 		).toBeNull();
 		expect(room.updateRoomOptions).not.toHaveBeenCalled();
 		fireEvent.click(history.getByRole("button", { name: "닫기" }));
-		const next = board.getByRole("button", { name: "룰렛 돌리기" });
+		const next = board.getByRole("button", { name: "다시 돌리기" });
 		expect(next.closest(".picnic-sheet")).toBeNull();
-		expect(screen.getAllByRole("button", { name: "룰렛 돌리기" })).toHaveLength(
+		expect(screen.getAllByRole("button", { name: "다시 돌리기" })).toHaveLength(
 			1,
 		);
 		fireEvent.click(next);
@@ -4068,7 +4084,7 @@ describe("synchronized lunch room UI", () => {
 		updateRoom(view, { nextPending: true });
 		expect(edit).toHaveProperty("disabled", true);
 		expect(edit.getAttribute("aria-busy")).toBe("true");
-		expect(screen.getByRole("button", { name: "룰렛 돌리기" })).toHaveProperty(
+		expect(screen.getByRole("button", { name: "다시 돌리기" })).toHaveProperty(
 			"disabled",
 			true,
 		);
@@ -4346,9 +4362,7 @@ describe("synchronized lunch room UI", () => {
 			participants: [{ id: "guest-client", name: "참가자", isHost: false }],
 		});
 		render(<LunchRoomPage roomId={roomId} />);
-		expect(
-			screen.getByText(/^방장이 오프라인입니다\. 채팅하며 기다릴 수 있고/),
-		).toBeTruthy();
+		expect(screen.getByText(/^방장이 나갔어요/)).toBeTruthy();
 		const header = within(screen.getByRole("banner"));
 		expect(
 			header.getByRole("heading", { level: 1, name: "오늘 점심 함께 골라요" }),
