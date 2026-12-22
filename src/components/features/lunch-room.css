@@ -208,6 +208,14 @@
 		grid-template-columns: minmax(0, 1fr) minmax(235px, 29%);
 		gap: 16px;
 	}
+	/* Give the space of a folded chat back to the board. */
+	.room-workspace .room-layout[data-chat-collapsed="true"] {
+		grid-template-columns: minmax(0, 1fr) 208px;
+	}
+	.room-chat-panel[data-collapsed="true"] .room-chat-popover {
+		inset-inline: auto 0;
+		max-inline-size: none;
+	}
 }
 @media (max-width: 900px) {
 	.room-workspace {

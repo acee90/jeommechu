@@ -159,7 +159,8 @@ export function stageLayout(width: number, height: number, continuous = false) {
 		pad,
 		top,
 		wheelSide,
-		wheelY: 56 + (height - 61) / 2,
+		// Extra board height belongs below the wheel, next to the spin control.
+		wheelY: 56 + wheelSide / 2,
 		hubSize: Math.max(48, (wheelSide * 94) / 440),
 		heroWidth,
 		heroHeight,
