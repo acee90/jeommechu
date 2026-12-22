@@ -11,7 +11,9 @@
 			"**",
 			"!src/routeTree.gen.ts",
 			"!worker-configuration.d.ts",
-			"!public/nearby-restaurants"
+			"!public/nearby-restaurants",
+			"!**/.claude",
+			"!**/.impeccable"
 		]
 	},
 	"formatter": {
