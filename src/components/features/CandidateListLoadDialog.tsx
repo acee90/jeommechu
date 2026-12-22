@@ -135,6 +135,7 @@ export default function CandidateListLoadDialog({
 	preserveInclusion = false,
 	returnFocusRef,
 	fallbackFocusRef,
+	choiceRef,
 	roomMembers,
 }: {
 	open: boolean;
@@ -147,6 +148,8 @@ export default function CandidateListLoadDialog({
 	preserveInclusion?: boolean;
 	returnFocusRef?: RefObject<HTMLButtonElement | null>;
 	fallbackFocusRef?: RefObject<HTMLButtonElement | null>;
+	/** Receives the last pressed list, so a follow-up confirmation can return focus to it. */
+	choiceRef?: RefObject<HTMLButtonElement | null>;
 	roomMembers?: RoomCandidate[];
 }) {
 	const [lists, setLists] = useState<VersionedCandidateList[]>([]);
@@ -160,6 +163,8 @@ export default function CandidateListLoadDialog({
 	const [deletePending, setDeletePending] = useState(false);
 	const [deleteConflict, setDeleteConflict] = useState(false);
 	const deleteTriggerRef = useRef<HTMLButtonElement | null>(null);
+	const deleteIndexRef = useRef(0);
+	const savedListRef = useRef<HTMLUListElement | null>(null);
 	const baseChoiceRef = useRef<HTMLButtonElement | null>(null);
 	const refresh = useCallback(() => {
 		const next = readCandidateLibrary();
@@ -310,8 +315,8 @@ export default function CandidateListLoadDialog({
 				</p>
 			)}
 			{lists.length > 0 && (
-				<ul className="candidate-load-list">
-					{lists.map((list) => (
+				<ul className="candidate-load-list" ref={savedListRef}>
+					{lists.map((list, index) => (
 						<li key={list.id}>
 							<Button
 								variant="outline"
@@ -343,6 +348,7 @@ export default function CandidateListLoadDialog({
 								disabled={disabled}
 								onClick={(event) => {
 									deleteTriggerRef.current = event.currentTarget;
+									deleteIndexRef.current = index;
 									setDeleteError("");
 									setDeleteConflict(false);
 									setDeleting(list);
@@ -361,6 +367,13 @@ export default function CandidateListLoadDialog({
 			<Dialog open={open} onOpenChange={onOpenChange}>
 				<DialogContent
 					className="candidate-load-dialog"
+					onClickCapture={(event) => {
+						if (!choiceRef || !(event.target instanceof Element)) return;
+						const choice = event.target.closest<HTMLButtonElement>(
+							"button.candidate-load-choice",
+						);
+						if (choice) choiceRef.current = choice;
+					}}
 					onCloseAutoFocus={(event) => {
 						if (returnFocusRef?.current?.isConnected) {
 							event.preventDefault();
@@ -453,8 +466,15 @@ export default function CandidateListLoadDialog({
 				<AlertDialogContent
 					onCloseAutoFocus={(event) => {
 						event.preventDefault();
+						// The next list moves into the deleted row's place; the last row falls back to the one above.
+						const rows = savedListRef.current?.querySelectorAll<HTMLElement>(
+							".candidate-load-delete",
+						);
+						const neighbor =
+							rows?.[Math.min(deleteIndexRef.current, rows.length - 1)];
 						if (deleteTriggerRef.current?.isConnected)
 							deleteTriggerRef.current.focus();
+						else if (neighbor) neighbor.focus();
 						else if (baseChoiceRef.current?.isConnected)
 							baseChoiceRef.current.focus();
 						else if (returnFocusRef?.current?.isConnected)
