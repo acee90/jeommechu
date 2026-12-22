@@ -56,7 +56,12 @@ export function useSlotReel(next: SlotState) {
 		if (prev.phase === "done" && next.phase !== "done")
 			sheetExitStartedAt.current = performance.now();
 		else if (next.phase === "done") sheetExitStartedAt.current = null;
-		if (prev.rowCount !== next.rowCount) invalidate.current?.("layout");
+		// The plaque and payline change when a winner appears, so repaint the cabinet.
+		if (
+			prev.rowCount !== next.rowCount ||
+			(prev.phase === "done") !== (next.phase === "done")
+		)
+			invalidate.current?.("layout");
 		else if (
 			prev.phase !== next.phase ||
 			prev.startedAt !== next.startedAt ||

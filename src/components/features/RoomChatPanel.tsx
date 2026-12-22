@@ -431,7 +431,7 @@ function RoomChatPanelContent({
 				)}
 				<Button
 					variant="ghost"
-					size="sm"
+					size="touch"
 					type="button"
 					ref={membersButtonRef}
 					className="room-chat-members-button"
@@ -625,7 +625,10 @@ function RoomChatPanelContent({
 							/>
 						</Button>
 					</div>
-					<div className="room-composer-meta">
+					<div
+						className="room-composer-meta"
+						data-near-limit={message.length >= 400 || undefined}
+					>
 						<span id={`${id}-composer-help`}>
 							Enter 전송 · Shift+Enter 줄바꿈
 						</span>

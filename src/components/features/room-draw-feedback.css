@@ -25,7 +25,7 @@
 }
 
 .room-feedback-heading > span {
-	font-size: 11px;
+	font-size: 12px;
 	line-height: 1.5;
 	color: var(--muted);
 	font-variant-numeric: tabular-nums;
@@ -50,8 +50,9 @@
 .room-draw-feedback[data-mode="results"] .room-feedback-list {
 	display: flex;
 	flex-direction: column;
-	--team-color: #4c742c;
-	--team-particle: var(--lime);
+	--team-color: var(--ink);
+	--team-paper: #ffedba;
+	--team-particle: var(--brand-gold);
 	padding: 0;
 	border: 0;
 	border-radius: 0;
@@ -59,8 +60,8 @@
 }
 .room-draw-feedback[data-mode="results"]
 	.room-feedback-list[data-choice="down"] {
-	--team-color: #a35736;
-	--team-particle: #a35736;
+	--team-paper: #ffdfcb;
+	--team-particle: var(--brand-orange);
 }
 .room-feedback-tally-icon,
 .room-feedback-tally-number {
@@ -95,7 +96,7 @@
 
 	color: var(--team-color);
 	font-size: 18px;
-	background: color-mix(in srgb, var(--team-color) 8%, var(--background));
+	background: var(--team-paper);
 }
 
 .room-draw-feedback[data-mode="results"] .room-feedback-tally-number {
@@ -152,11 +153,17 @@
 	color: var(--team-color, var(--accent-foreground));
 	opacity: 1;
 }
+.room-draw-feedback[data-mode="results"]
+	.room-feedback-list[data-selected="true"]
+	.room-feedback-tally {
+	border-color: var(--ink);
+	background: var(--team-paper);
+}
 .room-feedback-rank {
 	flex: 0 0 auto;
 	align-self: center;
 	text-align: center;
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: 750;
 	font-variant-numeric: tabular-nums;
 	color: var(--muted);
@@ -268,14 +275,14 @@
 
 .room-feedback-note {
 	margin: 6px 0 0;
-	font-size: 11px;
+	font-size: 12px;
 	line-height: 1.6;
 	color: var(--muted);
 }
 
 .room-feedback-timing-note {
 	margin: 6px 0 0;
-	font-size: 11px;
+	font-size: 12px;
 	line-height: 1.5;
 	color: var(--muted);
 }
@@ -312,6 +319,7 @@
 }
 
 .room-feedback-tally-heading {
+	scroll-margin-block-end: 4px;
 	margin: 0;
 	min-inline-size: 0;
 }
@@ -339,7 +347,7 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 3px;
-	font-size: 11px;
+	font-size: 12px;
 	line-height: 16px;
 	white-space: nowrap;
 	transform: translateX(-50%);
@@ -399,7 +407,7 @@
 	border-radius: 2px;
 	background: var(--lime);
 	color: #263619;
-	font-size: 11px;
+	font-size: 12px;
 	line-height: 1.5;
 }
 
@@ -415,7 +423,7 @@
 
 .room-feedback-list > p {
 	margin: 7px 0 0;
-	font-size: 11px;
+	font-size: 12px;
 	line-height: 1.5;
 	color: var(--muted);
 }
@@ -454,7 +462,7 @@
 		font-size: 13px;
 	}
 	.room-feedback-delay {
-		font-size: 11px;
+		font-size: 12px;
 	}
 	.room-feedback-medal {
 		font-size: 14px;
@@ -467,10 +475,10 @@
 		column-gap: 3px;
 	}
 	.room-feedback-rank {
-		font-size: 10px;
+		font-size: 11px;
 	}
 	.room-feedback-delay {
-		font-size: 10px;
+		font-size: 11px;
 		white-space: normal;
 		overflow-wrap: anywhere;
 	}

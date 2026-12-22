@@ -107,7 +107,7 @@ try {
 	);
 	await join(host, joinPath, "방장");
 	await join(guest, joinPath, "참가자");
-	await button(host, "마감").click();
+	await button(host, "추첨하러 가기").click();
 	await Promise.all([painted(host).waitFor(), painted(guest).waitFor()]);
 
 	for (const width of [320, 597, 1280]) {
@@ -165,7 +165,7 @@ try {
 	}
 	const reduced = await guest.evaluate(readLetters);
 	const idle = await host.evaluate(readLetters);
-	const spin = button(host, "슬롯 돌리기");
+	const spin = host.getByRole("button", { name: /^(슬롯|다시) 돌리기$/ });
 	const canvas = await painted(host).elementHandle();
 	const controls = host.locator(".slot-controls");
 	const spinNode = await spin.elementHandle();

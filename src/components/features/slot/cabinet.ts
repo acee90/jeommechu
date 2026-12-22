@@ -31,7 +31,7 @@ export function drawCabinet(
 	const { x, y, width, height } = drum;
 	const row = height / 3;
 	shell.roundRect(x, y, width, height, 12).fill(color("--slot-barrel"));
-	shell.rect(x, y + row, width, row).fill(color("--slot-highlight"));
+	shell.rect(x, y + row, width, row).fill(color("--slot-payline"));
 	const marker = glass.addChild(new Graphics());
 	for (const direction of [1, -1]) {
 		const edge = direction === 1 ? x - 5 : x + width + 5;

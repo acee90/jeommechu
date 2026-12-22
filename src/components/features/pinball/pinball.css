@@ -8,7 +8,8 @@
 	--paper-green: var(--ink);
 	container-type: inline-size;
 	position: relative;
-	display: grid;
+	display: flex;
+	flex-direction: column;
 	gap: 12px;
 	min-width: 0;
 	padding: 16px;
@@ -66,6 +67,16 @@
 }
 .pinball-winner svg {
 	flex: none;
+}
+.pinball-body[data-result] .pinball-winner {
+	font-size: clamp(1.5rem, 6cqi, 2.25rem);
+	line-height: 1.2;
+	word-break: keep-all;
+}
+.pinball-body[data-result] .pinball-winner svg {
+	width: 1em;
+	height: 1em;
+	color: var(--brand-orange);
 }
 .pinball-countdown {
 	padding: 6px 10px;
@@ -143,11 +154,9 @@
 }
 .pinball-list li[data-retired] i {
 	filter: grayscale(0.45);
-	opacity: 0.72;
 }
 .pinball-list small.pinball-retired-label {
-	color: var(--destructive);
-	font-weight: 650;
+	color: var(--muted);
 }
 .pinball-list li strong {
 	min-width: 2.8em;

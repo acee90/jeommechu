@@ -145,6 +145,7 @@ export default function RoomCandidateEditorRow({
 							ref={triggerRef}
 							variant="ghost"
 							size="icon"
+							className="room-simple-menu"
 							aria-label={`${name} 후보 관리`}
 							disabled={disabled}
 						>

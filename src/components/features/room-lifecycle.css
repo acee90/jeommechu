@@ -33,7 +33,7 @@
 	border-radius: 999px;
 	background: var(--surface);
 	color: var(--ink);
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
 	line-height: 1.5;
@@ -116,6 +116,12 @@
 .room-lifecycle-panel .room-draw-panel {
 	border: 0;
 	border-radius: 0;
+	/* The panel behind supplies the surface and its rounded corners. */
+	background: transparent;
+}
+/* One surface inside the panel, without card strips beside a wide board. */
+.room-lifecycle-panel .picnic-frame {
+	width: 100%;
 }
 .room-lifecycle-panel .room-wheel-stage {
 	--room-wheel-height: clamp(300px, calc(100dvh - 340px), 600px);
@@ -179,7 +185,7 @@
 .room-intake-list small {
 	display: block;
 	margin-block-start: 3px;
-	font-size: 11px;
+	font-size: 12px;
 	color: var(--muted);
 }
 .room-recommend-form {

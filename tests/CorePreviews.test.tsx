@@ -143,11 +143,8 @@ describe("CORE component previews", () => {
 				initialPhase="idle"
 			/>,
 		);
-		expect(
-			screen
-				.getByRole("button", { name: "방장이 추첨을 시작할 때까지 대기" })
-				.matches(":disabled"),
-		).toBe(true);
+		expect(screen.getByText("방장의 추첨을 기다리는 중")).toBeTruthy();
+		expect(screen.queryByRole("button", { name: /돌리기|대기/ })).toBeNull();
 	});
 });
 
@@ -189,7 +186,7 @@ describe("draw view previews", () => {
 		expect(screen.getByRole("heading", { name: "가지 덮밥" })).toBeTruthy();
 
 		const redraw = screen.getByRole("button", {
-			name: action,
+			name: "다시 돌리기",
 		});
 		act(() => redraw.focus());
 		fireEvent.keyDown(redraw, { key: "Enter" });

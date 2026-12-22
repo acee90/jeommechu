@@ -273,6 +273,14 @@
 .picnic-spin-footer button {
 	min-width: 160px;
 }
+.picnic-wait {
+	display: grid;
+	place-items: center;
+	min-block-size: 44px;
+	margin: 0;
+	font-size: 0.875rem;
+	text-align: center;
+}
 .picnic-hold-hint {
 	margin: 0;
 	color: var(--muted);

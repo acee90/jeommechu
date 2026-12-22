@@ -35,7 +35,7 @@
 		min-block-size: 0;
 	}
 	.lunch-room.room-live .room-layout[data-chat-collapsed="false"] {
-		grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1.7fr) minmax(0, 1fr);
 	}
 	.lunch-room.room-live .room-layout[data-chat-collapsed="true"] {
 		grid-template-rows: minmax(0, 1fr) 48px;
@@ -66,6 +66,24 @@
 		z-index: 5;
 		padding-block-start: 8px;
 		background: var(--paper);
+	}
+	/* The sticky spin control would otherwise cover the vote buttons. */
+	.lunch-room.room-live .picnic-frame[data-next] .room-feedback-tally-heading {
+		scroll-margin-block-end: 92px;
+	}
+	/* Fit the whole track and its ranking inside the pane. */
+	.lunch-room.room-live .pinball-stage {
+		--pinball-board-h: min(130cqi, clamp(14rem, calc(100cqb - 24px), 42rem));
+	}
+	.lunch-room.room-live .pinball-start:not(.pinball-early-finish) {
+		position: sticky;
+		inset-block-end: 0;
+		z-index: 5;
+		padding-block: 8px;
+		background: var(--card);
+	}
+	.lunch-room.room-live .pinball-body[data-result] .pinball-list ol {
+		max-height: 6.5rem;
 	}
 	.lunch-room.room-live .room-primary-tabs {
 		position: sticky;
@@ -206,6 +224,13 @@
 		)
 		.room-layout {
 		grid-template-rows: minmax(0, 0.95fr) minmax(0, 1.05fr);
+	}
+}
+/* Short phones: the winner and its votes should fit together above the chat. */
+@media (max-width: 480px) and (min-height: 601px) and (max-height: 700px) {
+	.lunch-room.room-live:where(:not([data-compact-viewport]))
+		.room-layout[data-chat-collapsed="false"] {
+		grid-template-rows: minmax(0, 2.1fr) minmax(0, 1fr);
 	}
 }
 @media (max-width: 900px) and (max-height: 600px) {
