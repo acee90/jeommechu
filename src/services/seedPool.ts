@@ -2,36 +2,9 @@ import { env } from "cloudflare:workers";
 import {
 	drawNumbers,
 	type EntropyBatch,
-	type EntropySource,
 	RandomSampler,
 	validateRandomRequest,
 } from "./randomCore";
-
-const POOL_KEY = "seed_pool";
-const POOL_SIZE = 1000; // 풀에 저장할 난수 개수
-
-export interface SeedPool {
-	seeds: number[];
-	source: EntropySource;
-	createdAt: number;
-}
-
-/**
- * KV에서 시드 풀 가져오기
- */
-export async function getPool(): Promise<SeedPool | null> {
-	const data = await env.SEED_POOL.get(POOL_KEY, "json");
-	return data as SeedPool | null;
-}
-
-/**
- * KV에 시드 풀 저장하기
- */
-export async function savePool(pool: SeedPool): Promise<void> {
-	await env.SEED_POOL.put(POOL_KEY, JSON.stringify(pool), {
-		expirationTtl: 60 * 60 * 24, // 24시간 후 만료
-	});
-}
 
 /**
  * Priority 1: ANU Quantum Random Number Generator
@@ -165,7 +138,7 @@ export async function fetchExternalEntropy(
 	return null;
 }
 
-/** Fetch a fresh batch for one request. Never read shared KV entropy here. */
+/** Fetch a fresh batch for one request. Entropy is never shared between requests. */
 export async function fetchEntropy(count: number): Promise<EntropyBatch> {
 	return (
 		(await fetchExternalEntropy(count)) ?? {
@@ -173,14 +146,6 @@ export async function fetchEntropy(count: number): Promise<EntropyBatch> {
 			source: "csprng",
 		}
 	);
-}
-
-/** Legacy manual refill is diagnostic only; these values are never used by draws. */
-export async function refillPool(): Promise<SeedPool> {
-	const batch = await fetchEntropy(POOL_SIZE);
-	const pool: SeedPool = { ...batch, createdAt: Date.now() };
-	await savePool(pool);
-	return pool;
 }
 
 export function createRequestSampler(count: number): RandomSampler {

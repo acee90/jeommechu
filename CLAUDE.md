@@ -30,7 +30,7 @@ The `RandomGenerator` component offers random integers, Lotto 6/45, and Pension 
 2. **Priority 2**: Random.org Atmospheric Noise, using JSON-RPC with `RANDOM_ORG_API_KEY` when configured, otherwise the public HTTP API
 3. **Priority 3**: Web Crypto API (CSPRNG) - local fallback
 
-`randomCore.ts` uses rejection sampling and sparse Fisher–Yates to produce unbiased results without duplicates when requested. `SEED_POOL` KV is diagnostic only, never a shared entropy consumption queue. The source used is displayed in the result UI, including mixed sources. Browser settings/history use localStorage with legacy cookie migration. Copy `.env.example` to `.env.local` for local keys; `.dev.vars` takes precedence if present. `RANDOM_ORG_HASHED_API_KEY` is an unused legacy setting.
+`randomCore.ts` uses rejection sampling and sparse Fisher–Yates to produce unbiased results without duplicates when requested. The `SEED_POOL` KV binding is currently unused; never use it as a shared entropy consumption queue. The source used is displayed in the result UI, including mixed sources. Browser settings/history use localStorage with legacy cookie migration. Copy `.env.example` to `.env.local` for local keys; `.dev.vars` takes precedence if present. `RANDOM_ORG_HASHED_API_KEY` is an unused legacy setting.
 
 ### Path Aliases
 

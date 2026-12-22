@@ -117,6 +117,9 @@ const chatIntervalMs = 750;
 const maxPendingConnections = 30;
 const maxProcessedStarts = 100;
 const maxProcessedCommands = 2000;
+// Guests share half of the room's command budget, so they can never lock out the host.
+const maxGuestCommands = 1000;
+const maxCommandsPerGuest = 200;
 const maxGuestTokenMappings =
 	lunchRoomLimits.maxMembers * (lunchRoomLimits.maxHistory + 2) +
 	lunchRoomLimits.maxParticipants;
@@ -768,6 +771,27 @@ export class LunchRoomServer extends Server<RoomEnv> {
 				"이 방의 변경 요청 한도에 도달했습니다. 새 방을 만들어 주세요.",
 			);
 			return;
+		}
+		if (!host) {
+			const hostPrefix = `${this.room.hostParticipantId}:`;
+			const guestPrefix = `${participant.id}:`;
+			let guestCommands = 0;
+			let ownCommands = 0;
+			for (const entry of processed) {
+				if (entry.key.startsWith(hostPrefix)) continue;
+				guestCommands++;
+				if (entry.key.startsWith(guestPrefix)) ownCommands++;
+			}
+			if (
+				ownCommands >= maxCommandsPerGuest ||
+				guestCommands >= maxGuestCommands
+			) {
+				fail(
+					"REQUEST_LIMIT",
+					"참가자 추천·삭제 한도에 도달했습니다. 방장에게 후보 변경을 요청해 주세요.",
+				);
+				return;
+			}
 		}
 		const snapshot = this.room.snapshot;
 		const invalid = validateRoomCommand(snapshot, message, participant, host);
