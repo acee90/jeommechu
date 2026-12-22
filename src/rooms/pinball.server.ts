@@ -1,7 +1,7 @@
 import makeBox2D from "box2d-wasm/dist/es/Box2D.js";
 import wasm from "box2d-wasm/dist/es/Box2D.wasm?module";
-import { simulatePinball } from "@/lib/pinball/simulate";
 import type { PinballFrame } from "@/lib/pinball";
+import { simulatePinball } from "@/lib/pinball/simulate";
 
 /** Keep one shared Box2D WASM heap per isolate; each race destroys its own world. */
 let enginePromise: ReturnType<typeof makeBox2D> | null = null;

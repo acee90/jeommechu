@@ -17,16 +17,16 @@ import {
 } from "../../../lib/pinball/board.js";
 import { shuttles } from "../../../lib/pinball/shuttles.js";
 import {
-	Omelette,
-	Strawberry,
-	EggBumper,
-	BentoTray,
-	TrayRim,
-	Dumpling,
-	NoodleRail,
-	RiceBall,
-	Breadstick,
 	BasilWheel,
+	BentoTray,
+	Breadstick,
+	Dumpling,
+	EggBumper,
+	NoodleRail,
+	Omelette,
+	RiceBall,
+	Strawberry,
+	TrayRim,
 } from "./KitchenCourseArt";
 
 export function ballColor(id) {

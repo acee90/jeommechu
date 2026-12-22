@@ -8,6 +8,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev      # Start dev server on port 3000
 npm run build    # Build for production
 npm run test     # Run tests with Vitest
+npm run lint     # Biome check (also run in CI)
+npm run typecheck
 npm run deploy   # Build and deploy to Cloudflare Workers
 ```
 

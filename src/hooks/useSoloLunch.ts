@@ -12,8 +12,8 @@ import {
 	applyRoomCommand,
 	beginRoomDraw,
 	castRoomVote,
-	finishRoomDraw,
 	finishPinballDraw,
+	finishRoomDraw,
 	type LifecycleCommand,
 	prepareRoomDraw,
 	queueRoomDriveInput,
@@ -283,7 +283,9 @@ export function useSoloLunch(
 			pinball &&
 			(candidates.length > maxPinballCandidates || drive || spinPower)
 		) {
-			setError(`핀볼 경주는 후보 1~${maxPinballCandidates}개로 시작할 수 있어요.`);
+			setError(
+				`핀볼 경주는 후보 1~${maxPinballCandidates}개로 시작할 수 있어요.`,
+			);
 			return false;
 		}
 		const request = ++attempt.current;

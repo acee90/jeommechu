@@ -1,9 +1,10 @@
+import assert from "node:assert/strict";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import WebSocket from "ws";
-import { randomUUID, createHash } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import assert from "node:assert/strict";
 import { shuttles, shuttleX } from "../src/lib/pinball/shuttles.js";
+
 const origin = new URL(process.argv[2]).origin;
 const dir = new URL("../output/room-pinball/", import.meta.url);
 await mkdir(dir, { recursive: true });
@@ -215,9 +216,9 @@ try {
 			),
 		}));
 		assert.equal(pose.x.length, shuttles.length);
-		pose.x.forEach((x, i) =>
-			assert.ok(Math.abs(x - shuttleX(shuttles[i], pose.tick)) < 0.0001),
-		);
+		pose.x.forEach((x, i) => {
+			assert.ok(Math.abs(x - shuttleX(shuttles[i], pose.tick)) < 0.0001);
+		});
 		const toggle = page.getByRole("button", { name: "실시간 순위" });
 		const list = page.getByRole("list", { name: "전체 후보 순위" });
 		assert.equal(await toggle.getAttribute("aria-expanded"), "false");

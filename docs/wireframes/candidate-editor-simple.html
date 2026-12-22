@@ -280,7 +280,7 @@
   function row(item) {
     const checked = !state.manual.includes(item.id);
     const editing = state.editId === item.id;
-    let name = editing
+    const name = editing
       ? '<form class="ce-row-edit" data-form="rename"><input id="ce-row-name" value="' + esc(state.editName) + '" maxlength="80" aria-label="후보 이름 수정"' + disabled() + '><button type="submit" class="ce-icon" aria-label="이름 수정 완료"' + disabled() + '>' + icon("check") + '</button></form>'
       : button("rename",esc(item.name),"ce-name",' data-id="' + esc(item.id) + '" aria-label="' + esc(item.name) + ' 이름 수정"');
     return '<li class="ce-row' + (state.filterOpen ? ' ce-selecting' : '') + (!checked ? ' ce-excluded' : '') + '">' +
