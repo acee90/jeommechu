@@ -160,6 +160,16 @@ describe("request-owned entropy", () => {
 		expect(result.source).toBe("csprng");
 		expect(result.numbers.sort()).toEqual([1, 2, 3]);
 	});
+	it("draws from Web Crypto without calling a provider when the caller is over the limit", async () => {
+		const fetch = vi.fn();
+		vi.stubGlobal("fetch", fetch);
+		const single = await consumeFromPool(1, 10, 5, false);
+		const unique = await consumeUniqueFromPool(1, 3, 3, false);
+		expect(single).toMatchObject({ source: "csprng" });
+		expect(unique.numbers.sort()).toEqual([1, 2, 3]);
+		expect(unique.source).toBe("csprng");
+		expect(fetch).not.toHaveBeenCalled();
+	});
 	it("propagates validation errors without network calls or fallback", async () => {
 		const fetch = vi.fn();
 		vi.stubGlobal("fetch", fetch);

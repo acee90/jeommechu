@@ -11,6 +11,7 @@ import {
 	roomHistoryPath,
 } from "@/lib/lunchRoomRequest.server";
 import { parseRoomEntryInfo } from "@/lib/roomEntryInfo";
+import { isWithinRequestLimit } from "./requestLimits";
 
 const json = (value: unknown, status: number, headers?: HeadersInit) =>
 	Response.json(value, {
@@ -263,6 +264,12 @@ export async function handleLunchRoomRequest(
 			return json(
 				{ error: "방 이름, 참가자 이름과 추첨 후보를 확인해 주세요." },
 				400,
+			);
+		if (!(await isWithinRequestLimit(env.ROOM_CREATE_LIMIT, request)))
+			return json(
+				{ error: "방을 너무 많이 만들었습니다. 1분 뒤 다시 시도해 주세요." },
+				429,
+				{ "Retry-After": "60" },
 			);
 		try {
 			const roomId = crypto.randomUUID();

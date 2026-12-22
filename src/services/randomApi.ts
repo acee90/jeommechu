@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { mayUseExternalEntropy } from "@/server/requestEntropy";
 import {
 	drawLottery,
 	type LotteryTicket,
@@ -21,17 +22,18 @@ export interface RandomResult {
 
 /**
  * 난수 생성 API
- * 요청별 새 난수 취득 → 실패시 CSPRNG. 검증 오류는 그대로 반환합니다.
+ * 요청별 새 난수 취득 → 실패·호출 한도 초과 시 CSPRNG. 검증 오류는 그대로 반환합니다.
  */
 export const generateRandomNumbers = createServerFn({ method: "POST" })
 	.validator(validateRandomRequest)
 	.handler(async ({ data }): Promise<RandomResult> => {
 		const { min, max, count, unique } = data;
+		const external = await mayUseExternalEntropy();
 
 		if (unique) {
-			return consumeUniqueFromPool(min, max, count);
+			return consumeUniqueFromPool(min, max, count, external);
 		}
-		return consumeFromPool(min, max, count);
+		return consumeFromPool(min, max, count, external);
 	});
 
 export interface LotteryResult {
@@ -51,5 +53,8 @@ export const generateLotteryNumbers = createServerFn({ method: "POST" })
 						),
 					)
 				: data.count;
-		return drawLottery(data, createRequestSampler(samplerCount));
+		return drawLottery(
+			data,
+			createRequestSampler(samplerCount, await mayUseExternalEntropy()),
+		);
 	});
