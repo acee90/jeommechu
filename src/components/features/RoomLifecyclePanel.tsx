@@ -48,6 +48,8 @@ import CandidateListLoadDialog, {
 import CandidateListSaveDialog from "./CandidateListSaveDialog";
 import RoomCandidateAuthor from "./RoomCandidateAuthor";
 import RoomCandidateEditor from "./RoomCandidateEditor";
+import { roomCandidateNumbers } from "./RoomCandidateList";
+import RoomCandidateOverview from "./RoomCandidateOverview";
 import type { ExclusionOptions } from "./RoomExclusionPanel";
 import RoomIllustration from "./RoomIllustration";
 import "./room-lifecycle.css";
@@ -659,6 +661,17 @@ export default function RoomLifecyclePanel({
 	}
 
 	function renderCandidateList() {
+		// A shown draw keeps the numbers of the candidates it started with.
+		const boardCandidates =
+			snapshot?.draw && ["drawing", "result"].includes(snapshot.status)
+				? snapshot.draw.candidates
+				: eligible;
+		const boardNumbers = new Map(
+			boardCandidates.map((entry, index) => [
+				entry.id,
+				roomCandidateNumbers.get(entry.id) ?? index + 1,
+			]),
+		);
 		const eligibleIds = new Set(eligible.map((entry) => entry.id));
 		const eligibleProbability = eligible.length
 			? new Intl.NumberFormat("ko-KR", {
@@ -667,23 +680,13 @@ export default function RoomLifecyclePanel({
 				}).format(1 / eligible.length)
 			: "0%";
 		return (
-			<ul className="room-options-readonly">
-				{candidates.map((candidate) => (
-					<li key={candidate.id}>
-						<strong>{candidate.name}</strong>
-						<span>{exclusionReason(candidate)}</span>
-						<small>
-							{candidate.ownerName
-								? `${candidate.ownerName} 추천`
-								: candidate.category}
-						</small>
-						<small>
-							추첨 확률{" "}
-							{eligibleIds.has(candidate.id) ? eligibleProbability : "0%"}
-						</small>
-					</li>
-				))}
-			</ul>
+			<RoomCandidateOverview
+				candidates={candidates}
+				numbers={boardNumbers}
+				probability={eligibleProbability}
+				eligibleIds={eligibleIds}
+				describeStatus={exclusionReason}
+			/>
 		);
 	}
 

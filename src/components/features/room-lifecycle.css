@@ -266,6 +266,24 @@
 .room-options-readonly strong {
 	overflow-wrap: anywhere;
 }
+.room-options-readonly .room-candidate-board-number {
+	display: inline-block;
+	min-inline-size: 24px;
+	margin-inline-end: 8px;
+	font-variant-numeric: tabular-nums;
+}
+.room-candidate-overview {
+	display: grid;
+	gap: 8px;
+	min-inline-size: 0;
+}
+.room-candidate-overview-empty {
+	margin: 0;
+	padding: 16px;
+	color: var(--muted);
+	font-size: 14px;
+	text-align: center;
+}
 .room-options-readonly span,
 .room-options-readonly small {
 	font-size: 12px;

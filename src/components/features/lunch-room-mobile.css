@@ -59,6 +59,14 @@
 		outline: var(--focus-ring-width) solid var(--ring);
 		outline-offset: calc(-1 * var(--focus-ring-offset));
 	}
+	/* Keep the spin control reachable while chat covers the lower board. */
+	.lunch-room.room-live .picnic-spin-footer {
+		position: sticky;
+		inset-block-end: 0;
+		z-index: 5;
+		padding-block-start: 8px;
+		background: var(--paper);
+	}
 	.lunch-room.room-live .room-primary-tabs {
 		position: sticky;
 		inset-block-start: 0;
