@@ -4339,6 +4339,66 @@ describe("LunchRoomServer game lifecycle", () => {
 		expect(latestSnapshot(guest).snapshot.excludedIds).toEqual([winnerId]);
 	});
 
+	it("caps guest commands so repeated recommendations cannot lock out the host", async () => {
+		const { server, context } = await room(false);
+		const host = await connect(server, context, "방장", hostToken);
+		await transition(server, host, "open", "open-limited-intake");
+		const intakeId = latestSnapshot(host).snapshot.intakeId;
+		let last = { socket: host, id: "" };
+		for (let guestIndex = 0; guestIndex < 5; guestIndex++) {
+			const guest = await connect(server, context, `손님${guestIndex}`);
+			const guestId = latestSnapshot(guest).self?.id;
+			for (let index = 0; index < 200; index++) {
+				const id = `spam-${guestIndex}-${index}`;
+				const own = latestSnapshot(guest).snapshot.candidates.find(
+					(candidate) => candidate.ownerId === guestId,
+				);
+				await send(
+					server,
+					guest,
+					own
+						? { type: "remove-candidate", id, intakeId, candidateId: own.id }
+						: { type: "recommend", id, intakeId, name: "반복" },
+				);
+				for (const socket of context.sockets)
+					socket.sent.splice(0, socket.sent.length - 4);
+				last = { socket: guest, id };
+			}
+			expect(acknowledgements(guest, last.id)).toHaveLength(1);
+			await send(server, guest, {
+				type: "recommend",
+				id: `over-${guestIndex}`,
+				intakeId,
+				name: "한도 초과",
+			});
+			expect(requestErrors(guest, `over-${guestIndex}`)).toMatchObject([
+				{ code: "REQUEST_LIMIT" },
+			]);
+		}
+		// A retry of an accepted command is still acknowledged at the limit.
+		await send(server, last.socket, {
+			type: "recommend",
+			id: "spam-4-0",
+			intakeId,
+			name: "반복",
+		});
+		expect(acknowledgements(last.socket, "spam-4-0")).toHaveLength(1);
+		// A fresh identity cannot bypass the shared guest budget.
+		const fresh = await connect(server, context, "새손님");
+		await send(server, fresh, {
+			type: "recommend",
+			id: "fresh-over",
+			intakeId,
+			name: "한도 초과",
+		});
+		expect(requestErrors(fresh, "fresh-over")).toMatchObject([
+			{ code: "REQUEST_LIMIT" },
+		]);
+		await transition(server, host, "close", "close-limited-intake");
+		await transition(server, host, "finalize", "finalize-limited-intake");
+		expect(latestSnapshot(host).snapshot.status).toBe("waiting");
+	}, 30_000);
+
 	it("creates a room in editing and reaches the first roulette only after the host finalizes", async () => {
 		const { server, context } = await room(false);
 		expect(storedSnapshot(context)).toMatchObject({

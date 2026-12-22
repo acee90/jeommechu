@@ -36,7 +36,7 @@ flowchart TD
         worker["jeommechu Worker<br/>TanStack Start SSR · HTTP API · WebSocket 진입"]
         assets["Worker Static Assets<br/>JS/CSS · 음식점 공공데이터 색인"]
         room["LunchRooms · LunchRoomServer<br/>방마다 하나의 SQLite Durable Object"]
-        kv["SEED_POOL · Workers KV<br/>보조 시드 풀 조회·리필"]
+        kv["SEED_POOL · Workers KV<br/>바인딩만 유지 · 현재 미사용"]
     end
 
     github -->|커밋 푸시| builds
@@ -47,7 +47,7 @@ flowchart TD
     browser -->|번들 · 음식점 색인| assets
     browser -->|지도 표시| maps
     worker -->|방 UUID로 요청 전달| room
-    worker -->|풀 관리 API| kv
+    worker -.->|바인딩만 유지| kv
     worker -->|개인방·도구 난수| entropy
     room -->|공동방 난수 사전 요청| entropy
 ```
