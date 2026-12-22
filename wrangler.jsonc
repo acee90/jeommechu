@@ -24,6 +24,19 @@
 	"durable_objects": {
 		"bindings": [{ "name": "LunchRooms", "class_name": "LunchRoomServer" }]
 	},
+	// Per-IP, per Cloudflare location. Shared office networks count as one IP.
+	"ratelimits": [
+		{
+			"name": "ROOM_CREATE_LIMIT",
+			"namespace_id": "7451",
+			"simple": { "limit": 20, "period": 60 }
+		},
+		{
+			"name": "ENTROPY_LIMIT",
+			"namespace_id": "7452",
+			"simple": { "limit": 60, "period": 60 }
+		}
+	],
 	"migrations": [
 		{ "tag": "lunch-rooms-v1", "new_sqlite_classes": ["LunchRoomServer"] }
 	],
@@ -33,6 +46,18 @@
 			"LUNCH_ROOM_DIAGNOSTICS": "enabled",
 			"LUNCH_ROOM_LOCATION_HINT": "apac-ne"
 		},
+		"ratelimits": [
+			{
+				"name": "ROOM_CREATE_LIMIT",
+				"namespace_id": "7453",
+				"simple": { "limit": 20, "period": 60 }
+			},
+			{
+				"name": "ENTROPY_LIMIT",
+				"namespace_id": "7454",
+				"simple": { "limit": 60, "period": 60 }
+			}
+		],
 		"observability": {
 			"enabled": true,
 			"redact_query_string": true,

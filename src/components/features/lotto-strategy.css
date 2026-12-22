@@ -408,7 +408,9 @@
 @media (hover: hover) {
 	.lotto-mode-card:not(.is-selected):not([data-disabled="true"]):hover,
 	.lotto-selected-chip:not(:disabled):hover,
-	.lotto-number-choice:not(:disabled):not(.is-selected):not(.is-excluded):hover {
+	.lotto-number-choice:not(:disabled):not(.is-selected):not(
+			.is-excluded
+		):hover {
 		border-color: transparent;
 		background: var(--accent);
 	}

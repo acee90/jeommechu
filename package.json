@@ -8,6 +8,8 @@
 		"build": "vite build",
 		"serve": "vite preview",
 		"test": "vitest run",
+		"lint": "biome check .",
+		"typecheck": "tsc --noEmit",
 		"capture:home": "node scripts/capture-home-preview.mjs",
 		"check:roulette": "node scripts/check-roulette-board.mjs",
 		"check:slot": "node scripts/check-slot-board.mjs",

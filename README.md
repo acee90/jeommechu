@@ -94,11 +94,14 @@ npm run dev:plain
 ## 검사와 미리보기
 
 ```bash
+npm run lint
+npm run typecheck
 npm test
-npx tsc --noEmit
 npm run build
 npm run serve
 ```
+
+PR과 `main` 푸시마다 GitHub Actions가 lint·타입·테스트·빌드를 실행합니다.
 
 - `npm run storybook`을 실행하면 [localhost:6006](http://localhost:6006/)에서 룰렛·슬롯·투표와 후보 편집 흐름을 확인할 수 있습니다. `npm run build-storybook`은 정적 미리보기를 빌드합니다.
 - `npm run check:roulette`와 `npm run check:slot`은 실행 중인 앱을 Chrome으로 검사합니다. 주소를 지정하려면 `-- http://localhost:3000`을 붙입니다. Chrome 실행 경로는 `CHROME_PATH`로 지정할 수 있습니다.

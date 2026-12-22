@@ -138,34 +138,45 @@ export async function fetchExternalEntropy(
 	return null;
 }
 
-/** Fetch a fresh batch for one request. Entropy is never shared between requests. */
-export async function fetchEntropy(count: number): Promise<EntropyBatch> {
-	return (
-		(await fetchExternalEntropy(count)) ?? {
-			seeds: generateCSPRNGSeeds(count),
-			source: "csprng",
-		}
-	);
+function fetchLocalEntropy(count: number): Promise<EntropyBatch> {
+	return Promise.resolve({
+		seeds: generateCSPRNGSeeds(count),
+		source: "csprng",
+	});
 }
 
-export function createRequestSampler(count: number): RandomSampler {
+/** Fetch a fresh batch for one request. Entropy is never shared between requests. */
+export async function fetchEntropy(count: number): Promise<EntropyBatch> {
+	return (await fetchExternalEntropy(count)) ?? fetchLocalEntropy(count);
+}
+
+export function createRequestSampler(
+	count: number,
+	external = true,
+): RandomSampler {
 	return new RandomSampler(
-		fetchEntropy,
+		external ? fetchEntropy : fetchLocalEntropy,
 		Math.min(1024, Math.max(16, count * 4 + 8)),
 	);
 }
 
 /** Compatibility names: generation now owns fresh entropy rather than a KV queue. */
-export async function consumeFromPool(min: number, max: number, count: number) {
+export async function consumeFromPool(
+	min: number,
+	max: number,
+	count: number,
+	external = true,
+) {
 	const data = validateRandomRequest({ min, max, count, unique: false });
-	return drawNumbers(data, createRequestSampler(count));
+	return drawNumbers(data, createRequestSampler(count, external));
 }
 
 export async function consumeUniqueFromPool(
 	min: number,
 	max: number,
 	count: number,
+	external = true,
 ) {
 	const data = validateRandomRequest({ min, max, count, unique: true });
-	return drawNumbers(data, createRequestSampler(count));
+	return drawNumbers(data, createRequestSampler(count, external));
 }

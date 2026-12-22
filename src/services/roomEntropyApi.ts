@@ -5,6 +5,9 @@ import { roomEntropyBatchSize } from "./roomEntropy";
 export const prepareSoloRoomEntropy = createServerFn({
 	method: "POST",
 }).handler(async () => {
+	const { mayUseExternalEntropy } = await import("@/server/requestEntropy");
+	// The browser falls back to its own Web Crypto when no batch is returned.
+	if (!(await mayUseExternalEntropy())) return null;
 	const { fetchExternalEntropy } = await import("./seedPool");
 	return fetchExternalEntropy(roomEntropyBatchSize);
 });

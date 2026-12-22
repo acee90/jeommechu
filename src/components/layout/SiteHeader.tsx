@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import chefMark from "../../../public/favicon.svg?inline";
 import { cn } from "@/lib/utils";
+import chefMark from "../../../public/favicon.svg?inline";
 import "./site-header.css";
 
 type Tool = "number" | "lotto" | "pension";
