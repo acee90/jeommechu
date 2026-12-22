@@ -3156,10 +3156,7 @@ describe("synchronized lunch room UI", () => {
 		listAction("목록 불러오기");
 		const picker = screen.getByRole("dialog", { name: "목록 불러오기" });
 		expect(
-			within(picker).getByText(
-				`선정릉·선릉역 주변 음식점 · 후보 ${sampleLunchPlaces.length}개`,
-				{ exact: false },
-			),
+			within(picker).getByText(`후보 ${sampleLunchPlaces.length}개`),
 		).toBeTruthy();
 		expect(within(picker).getByText(/저장한 목록이 없어요/)).toBeTruthy();
 		fireEvent.click(within(picker).getByRole("button", { name: "취소" }));

@@ -118,6 +118,8 @@ export default function CreateLunchRoom({ solo = false }: { solo?: boolean }) {
 	const [candidates, setCandidates] = useState<RoomCandidate[]>([]);
 	const [gameFilter, setGameFilter] = useState(emptyFilter);
 	const quickAddDraft = useState("");
+	// The last loaded or saved contents, to tell whether a new list would discard edits.
+	const [storedCandidates, setStoredCandidates] = useState<RoomCandidate[]>([]);
 	const [sourceId, setSourceId] = useState<string>();
 	const [sourceName, setSourceName] = useState<string>();
 	const [editorGeneration, setEditorGeneration] = useState(0);
@@ -152,6 +154,10 @@ export default function CreateLunchRoom({ solo = false }: { solo?: boolean }) {
 		candidates,
 		gameFilter,
 	}).length;
+	const edited =
+		gameFilter.categories !== null ||
+		gameFilter.excludedIds.length > 0 ||
+		JSON.stringify(candidates) !== JSON.stringify(storedCandidates);
 	const locked = pending || Boolean(createdRoomId);
 	const pendingLabel = solo
 		? createdRoomId
@@ -213,6 +219,7 @@ export default function CreateLunchRoom({ solo = false }: { solo?: boolean }) {
 
 	function importList(selection: CandidateListSelection) {
 		setCandidates(selection.candidates);
+		setStoredCandidates(selection.candidates);
 		setGameFilter(emptyFilter);
 		setSourceId(selection.sourceId);
 		setSourceName(selection.name);
@@ -521,7 +528,7 @@ export default function CreateLunchRoom({ solo = false }: { solo?: boolean }) {
 						returnFocusRef={loadButtonRef}
 						fallbackFocusRef={loadFallbackRef}
 						onSelect={(selection) => {
-							if (candidates.length > 0) {
+							if (candidates.length > 0 && edited) {
 								setPendingLoad(selection);
 								return false;
 							}
@@ -542,6 +549,7 @@ export default function CreateLunchRoom({ solo = false }: { solo?: boolean }) {
 						onSaved={(saved) => {
 							setSourceId(savedCandidateListSourceId(saved.id));
 							setSourceName(saved.name);
+							if (saveCandidates) setStoredCandidates(saveCandidates);
 						}}
 					/>
 					<AlertDialog
@@ -552,15 +560,20 @@ export default function CreateLunchRoom({ solo = false }: { solo?: boolean }) {
 					>
 						<AlertDialogContent>
 							<AlertDialogHeader>
-								<AlertDialogTitle>현재 후보 목록을 바꿀까요?</AlertDialogTitle>
+								<AlertDialogTitle>
+									후보 {candidates.length}개를 ‘{pendingLoad?.name}’{" "}
+									{pendingLoad?.candidates.length}개로 바꿀까요?
+								</AlertDialogTitle>
 								<AlertDialogDescription>
-									편집 중인 후보가 선택한 목록으로 바뀝니다. 저장한 목록은
-									유지됩니다.
+									지금까지 편집한 내용은 사라져요. 저장한 목록은 그대로예요.
 								</AlertDialogDescription>
 							</AlertDialogHeader>
 							<AlertDialogFooter>
-								<AlertDialogCancel>목록 선택으로 돌아가기</AlertDialogCancel>
+								<AlertDialogCancel className="h-11">
+									목록 선택으로 돌아가기
+								</AlertDialogCancel>
 								<AlertDialogAction
+									className="h-11"
 									disabled={locked}
 									onClick={() => {
 										if (pendingLoad) importList(pendingLoad);

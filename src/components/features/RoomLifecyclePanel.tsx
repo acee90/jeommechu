@@ -1279,8 +1279,11 @@ export default function RoomLifecyclePanel({
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel>목록 선택으로 돌아가기</AlertDialogCancel>
+						<AlertDialogCancel className="h-11">
+							목록 선택으로 돌아가기
+						</AlertDialogCancel>
 						<AlertDialogAction
+							className="h-11"
 							disabled={!editable}
 							onClick={(event) => {
 								if (!pendingLoad || !importList(pendingLoad))

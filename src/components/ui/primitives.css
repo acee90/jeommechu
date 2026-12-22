@@ -133,6 +133,13 @@
 	overflow-y: auto;
 	overscroll-behavior: contain;
 }
+/* A confirmation can open over a dialog, so its scrim has to cover that dialog. */
+.ui-dialog-overlay:where([data-slot="alert-dialog-overlay"]) {
+	z-index: 1020;
+}
+.ui-dialog-content:where([data-slot="alert-dialog-content"]) {
+	z-index: 1021;
+}
 .ui-dialog-header {
 	display: flex;
 	flex-direction: column;
@@ -146,6 +153,9 @@
 	font-weight: 600;
 	line-height: 1;
 	overflow-wrap: anywhere;
+}
+.ui-dialog-title:where([data-slot="alert-dialog-title"]) {
+	line-height: 1.4;
 }
 .ui-dialog-description {
 	margin: 0;
