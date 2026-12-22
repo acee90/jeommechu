@@ -287,6 +287,43 @@ describe("candidate list load dialog", () => {
 		).toBe("입력한 초안");
 	});
 
+	it("moves focus to the neighboring list after each deletion", async () => {
+		const now = vi.spyOn(Date, "now");
+		for (const [index, name] of ["셋째", "둘째", "첫째"].entries()) {
+			now.mockReturnValue(1700000000000 + index);
+			saveCandidateList({
+				id: name,
+				name,
+				items: [{ id: "one", name: "후보", category: "", included: true }],
+			});
+		}
+		now.mockRestore();
+		harness();
+		open();
+		const remove = (name: string) => {
+			fireEvent.click(
+				screen.getByRole("button", { name: `${name} 저장 목록 삭제` }),
+			);
+			fireEvent.click(
+				within(screen.getByRole("alertdialog")).getByRole("button", {
+					name: "저장 목록 삭제",
+				}),
+			);
+		};
+		const focused = (name: string | RegExp) =>
+			waitFor(() =>
+				expect(document.activeElement).toBe(
+					screen.getByRole("button", { name }),
+				),
+			);
+		remove("둘째");
+		await focused("셋째 저장 목록 삭제");
+		remove("셋째");
+		await focused("첫째 저장 목록 삭제");
+		remove("첫째");
+		await focused(/^점심 메뉴 추천/);
+	});
+
 	it("keeps a failed deletion open for retry and preserves storage until success", () => {
 		saveCandidateList({
 			id: "first",

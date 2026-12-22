@@ -200,6 +200,7 @@ export default function RoomLifecyclePanel({
 	const [loadOpen, setLoadOpen] = useState(false);
 	const loadButtonRef = useRef<HTMLButtonElement | null>(null);
 	const loadFallbackRef = useRef<HTMLButtonElement | null>(null);
+	const loadChoiceRef = useRef<HTMLButtonElement | null>(null);
 	const [pendingLoad, setPendingLoad] = useState<CandidateListSelection | null>(
 		null,
 	);
@@ -1250,6 +1251,7 @@ export default function RoomLifecyclePanel({
 				disabled={!editable}
 				returnFocusRef={loadButtonRef}
 				fallbackFocusRef={loadFallbackRef}
+				choiceRef={loadChoiceRef}
 			/>
 			<CandidateListSaveDialog
 				open={saveOpen}
@@ -1270,7 +1272,12 @@ export default function RoomLifecyclePanel({
 					if (!open) setPendingLoad(null);
 				}}
 			>
-				<AlertDialogContent>
+				<AlertDialogContent
+					onCloseAutoFocus={(event) => {
+						event.preventDefault();
+						loadChoiceRef.current?.focus();
+					}}
+				>
 					<AlertDialogHeader>
 						<AlertDialogTitle>현재 후보 목록을 바꿀까요?</AlertDialogTitle>
 						<AlertDialogDescription>

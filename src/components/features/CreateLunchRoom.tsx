@@ -139,6 +139,7 @@ export default function CreateLunchRoom({ solo = false }: { solo?: boolean }) {
 	const nameRef = useRef<HTMLInputElement>(null);
 	const loadButtonRef = useRef<HTMLButtonElement | null>(null);
 	const loadFallbackRef = useRef<HTMLButtonElement | null>(null);
+	const loadChoiceRef = useRef<HTMLButtonElement | null>(null);
 	const saveButtonRef = useRef<HTMLButtonElement | null>(null);
 	const requestRef = useRef<AbortController | null>(null);
 	const requestTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(
@@ -527,6 +528,7 @@ export default function CreateLunchRoom({ solo = false }: { solo?: boolean }) {
 						onOpenChange={setLoadOpen}
 						returnFocusRef={loadButtonRef}
 						fallbackFocusRef={loadFallbackRef}
+						choiceRef={loadChoiceRef}
 						onSelect={(selection) => {
 							if (candidates.length > 0 && edited) {
 								setPendingLoad(selection);
@@ -558,7 +560,12 @@ export default function CreateLunchRoom({ solo = false }: { solo?: boolean }) {
 							if (!open) setPendingLoad(null);
 						}}
 					>
-						<AlertDialogContent>
+						<AlertDialogContent
+							onCloseAutoFocus={(event) => {
+								event.preventDefault();
+								loadChoiceRef.current?.focus();
+							}}
+						>
 							<AlertDialogHeader>
 								<AlertDialogTitle>
 									후보 {candidates.length}개를 ‘{pendingLoad?.name}’{" "}

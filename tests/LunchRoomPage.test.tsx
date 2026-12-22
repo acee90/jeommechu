@@ -3203,6 +3203,11 @@ describe("synchronized lunch room UI", () => {
 		);
 		picker = screen.getByRole("dialog", { name: "목록 불러오기" });
 		expect(screen.queryByRole("alertdialog")).toBeNull();
+		const choice = within(picker).getByRole("button", {
+			name: /^기본 음식점 목록/,
+		});
+		await act(async () => vi.advanceTimersByTimeAsync(0));
+		expect(document.activeElement).toBe(choice);
 		expect(readCandidateListUsage().recentId).toBeNull();
 		expect(first.value).toBe("보존할 초안");
 		fireEvent.click(

@@ -6,6 +6,7 @@ import {
 	fireEvent,
 	render,
 	screen,
+	waitFor,
 	within,
 } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
@@ -427,6 +428,13 @@ describe("room creation steps", () => {
 			}),
 		).toBeTruthy();
 		expect(screen.getByText("전체 후보 11개")).toBeTruthy();
+		fireEvent.click(button("목록 선택으로 돌아가기"));
+		await waitFor(() =>
+			expect(document.activeElement).toBe(
+				screen.getByRole("button", { name: /^점심 메뉴 추천/ }),
+			),
+		);
+		load(/^점심 메뉴 추천/);
 		fireEvent.click(button("목록 바꾸기"));
 		expect(screen.getByText("전체 후보 16개")).toBeTruthy();
 	});
