@@ -203,7 +203,8 @@
 .room-game-mark {
 	margin-inline-start: auto;
 }
-.room-game-picker {
+.room-game-picker,
+.room-options-toggle {
 	display: none;
 }
 @media (max-width: 480px) {
@@ -233,14 +234,39 @@
 		flex: 1;
 		min-block-size: 0;
 	}
-	.room-game-rail {
+	.room-game-nav {
+		display: none;
+	}
+	.room-phase-title:has(.room-game-picker) .room-view-label {
 		display: none;
 	}
 	.room-game-picker {
 		display: block;
 	}
-	.room-game-nav:not(:has(.room-game-picker)) {
+	.room-game-picker button {
+		padding-inline: 8px;
+		font-size: 1rem;
+		font-weight: 700;
+	}
+	.pinball-toolbar .room-lifecycle-tools {
+		margin-inline-start: auto;
+	}
+	.room-options-toggle {
+		display: inline-flex;
+		min-inline-size: 44px;
+		padding-inline: 0;
+	}
+	/* The option row slides out from under the title. Clip keeps sticky footers working. */
+	.room-lifecycle-panel .room-draw-panel {
+		overflow: clip;
+	}
+	/* Occasional controls stay folded so the board starts right below its title. */
+	.room-lifecycle-panel:not([data-options-open])
+	:is(.picnic-options, .picnic-sound) {
 		display: none;
+	}
+	.room-lifecycle-panel:not([data-options-open]) .slot-stage-main {
+		padding-block-start: 8px;
 	}
 }
 .room-primary-column {

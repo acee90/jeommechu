@@ -131,6 +131,15 @@ try {
 			await guest.locator(".slot-controls").getByRole("button").count(),
 			0,
 		);
+		// Narrow screens fold the occasional controls behind one button.
+		const options = button(host, "게임 옵션");
+		assert.equal(await options.isVisible(), width <= 900);
+		if (width <= 900) {
+			if ((await options.getAttribute("aria-expanded")) === "false") {
+				assert.equal(await button(host, "당첨 내역 열기").count(), 0);
+				await options.click();
+			}
+		}
 		await button(host, "당첨 내역 열기").press("Enter");
 		const history = host.getByRole("dialog", { name: "당첨 내역" });
 		await history.getByText("아직 당첨 내역이 없어요.").waitFor();

@@ -4,7 +4,6 @@ import {
 	ChevronDown,
 	Disc3,
 	GalleryVertical,
-	List,
 	LoaderCircle,
 	Orbit,
 } from "lucide-react";
@@ -78,8 +77,6 @@ export function RoomGameWorkspace({
 	disabled: boolean;
 	onSelect: (game: DrawView, trigger: HTMLButtonElement) => void;
 }) {
-	const mobileTrigger = useRef<HTMLButtonElement>(null);
-	const choosing = useRef(false);
 	return (
 		<div className="room-workspace">
 			{isHost && (
@@ -115,69 +112,82 @@ export function RoomGameWorkspace({
 							</Button>
 						))}
 					</div>
-					<div className="room-game-picker">
-						<DropdownMenu>
-							<DropdownMenuTrigger asChild>
-								<Button
-									ref={mobileTrigger}
-									variant="outline"
-									size="touch"
-									aria-busy={Boolean(pendingTarget) || undefined}
-									disabled={disabled}
-								>
-									{pendingTarget ? (
-										<>
-											<LoaderCircle
-												className="motion-safe:animate-spin"
-												aria-hidden="true"
-											/>
-											변경 중…
-										</>
-									) : (
-										<>
-											<List aria-hidden="true" />
-											게임 변경
-											<ChevronDown aria-hidden="true" />
-										</>
-									)}
-								</Button>
-							</DropdownMenuTrigger>
-							<DropdownMenuContent
-								align="start"
-								aria-label="게임 선택"
-								onCloseAutoFocus={(event) => {
-									if (choosing.current) event.preventDefault();
-									choosing.current = false;
-								}}
-							>
-								{games.map(({ id, icon: Icon }) => (
-									<DropdownMenuItem
-										key={id}
-										onSelect={() => {
-											if (id !== active && mobileTrigger.current) {
-												choosing.current = true;
-												onSelect(id, mobileTrigger.current);
-											}
-										}}
-									>
-										<Icon aria-hidden="true" />
-										{drawViewLabels[id]}
-										{id === active && (
-											<>
-												<Check aria-hidden="true" />
-												<span className="sr-only">현재 게임</span>
-											</>
-										)}
-									</DropdownMenuItem>
-								))}
-							</DropdownMenuContent>
-						</DropdownMenu>
-					</div>
 				</nav>
 			)}
 			<div className="room-layout" data-chat-collapsed={chatCollapsed}>
 				{children}
 			</div>
+		</div>
+	);
+}
+
+/** Narrow screens show the current game and its switcher as one title. */
+export function RoomGamePicker({
+	active,
+	pendingTarget,
+	disabled,
+	onSelect,
+}: {
+	active: DrawView;
+	pendingTarget?: DrawView;
+	disabled: boolean;
+	onSelect: (game: DrawView, trigger: HTMLButtonElement) => void;
+}) {
+	const trigger = useRef<HTMLButtonElement>(null);
+	const choosing = useRef(false);
+	return (
+		<div className="room-game-picker">
+			<DropdownMenu>
+				<DropdownMenuTrigger asChild>
+					<Button
+						ref={trigger}
+						variant="ghost"
+						size="touch"
+						aria-label={`${drawViewLabels[active]} · 게임 변경`}
+						aria-busy={Boolean(pendingTarget) || undefined}
+						disabled={disabled}
+					>
+						{drawViewLabels[active]}
+						{pendingTarget ? (
+							<LoaderCircle
+								className="motion-safe:animate-spin"
+								aria-hidden="true"
+							/>
+						) : (
+							<ChevronDown aria-hidden="true" />
+						)}
+					</Button>
+				</DropdownMenuTrigger>
+				<DropdownMenuContent
+					align="start"
+					aria-label="게임 선택"
+					onCloseAutoFocus={(event) => {
+						if (choosing.current) event.preventDefault();
+						choosing.current = false;
+					}}
+				>
+					{games.map(({ id, icon: Icon }) => (
+						<DropdownMenuItem
+							key={id}
+							onSelect={() => {
+								if (id !== active && trigger.current) {
+									choosing.current = true;
+									onSelect(id, trigger.current);
+								}
+							}}
+						>
+							<Icon aria-hidden="true" />
+							{drawViewLabels[id]}
+							{id === active && (
+								<>
+									<Check aria-hidden="true" />
+									<span className="sr-only">현재 게임</span>
+								</>
+							)}
+						</DropdownMenuItem>
+					))}
+				</DropdownMenuContent>
+			</DropdownMenu>
 		</div>
 	);
 }

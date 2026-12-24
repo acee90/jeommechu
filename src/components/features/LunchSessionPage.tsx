@@ -6,6 +6,7 @@ import RoomDrawDialog from "@/components/features/RoomDrawDialog";
 import RoomEntryGate from "@/components/features/RoomEntryGate";
 import {
 	type GameSwitchPromptReason,
+	RoomGamePicker,
 	RoomGameSwitchDialog,
 	RoomGameWorkspace,
 } from "@/components/features/RoomGameSelection";
@@ -192,6 +193,17 @@ export default function LunchSessionPage({
 		gameChangeAvailable && switchEditTarget !== viewMode
 			? switchEditTarget
 			: null;
+	const gameChangeDisabled =
+		!gameChangeAvailable ||
+		busy ||
+		Boolean(
+			switchPendingTarget ||
+				activeSwitchEditTarget ||
+				selectedDraw ||
+				room.mutationPending ||
+				room.candidatesPending ||
+				room.votePendingDrawId,
+		);
 	const activeSwitchPrompt =
 		gameChangeAvailable && switchPrompt && switchPrompt.target !== viewMode
 			? switchPrompt
@@ -663,18 +675,7 @@ export default function LunchSessionPage({
 							pendingTarget={switchPendingTarget ?? undefined}
 							editingTarget={activeSwitchEditTarget ?? undefined}
 							isHost={isHost}
-							disabled={
-								!gameChangeAvailable ||
-								busy ||
-								Boolean(
-									switchPendingTarget ||
-										activeSwitchEditTarget ||
-										selectedDraw ||
-										room.mutationPending ||
-										room.candidatesPending ||
-										room.votePendingDrawId,
-								)
-							}
+							disabled={gameChangeDisabled}
 							onSelect={handleSelectGame}
 						>
 							{/* biome-ignore lint/a11y/useSemanticElements: This existing div ref is shared with the record dialog. */}
@@ -705,6 +706,16 @@ export default function LunchSessionPage({
 									room={room}
 									solo={solo}
 									key={roomId + viewMode}
+									gamePicker={
+										isHost && (
+											<RoomGamePicker
+												active={viewMode}
+												pendingTarget={switchPendingTarget ?? undefined}
+												disabled={gameChangeDisabled}
+												onSelect={handleSelectGame}
+											/>
+										)
+									}
 									switchTarget={activeSwitchEditTarget}
 									onFinishSwitch={finishSwitchEdit}
 									busy={busy}

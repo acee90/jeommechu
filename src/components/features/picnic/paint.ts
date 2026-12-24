@@ -167,7 +167,8 @@ export async function createPicnicPainter(canvas: HTMLCanvasElement) {
 			const resized =
 				width !== renderer.screen.width ||
 				height !== renderer.screen.height ||
-				resolution !== renderer.resolution;
+				resolution !== renderer.resolution ||
+				previousScene?.toolbar !== scene.toolbar;
 			if (resized) {
 				renderer.resize(width, height, resolution);
 				keys.clear();
@@ -186,6 +187,7 @@ export async function createPicnicPainter(canvas: HTMLCanvasElement) {
 				width,
 				scene.mainHeight ?? height,
 				scene.continuous,
+				scene.toolbar,
 			);
 			const { wheelSide: side, wheelY } = layout;
 			candidateCount = scene.wheel.count;

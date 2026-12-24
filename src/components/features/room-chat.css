@@ -21,7 +21,7 @@
 	justify-content: space-between;
 	flex-shrink: 0;
 	gap: 4px;
-	min-block-size: 48px;
+	min-block-size: 44px;
 	padding-inline: 8px;
 	border-block-end: 1px solid var(--section-line);
 	background: var(--card);
@@ -210,7 +210,7 @@
 	overflow-wrap: anywhere;
 }
 .room-chat-bubble {
-	padding-block-start: 8px;
+	padding-block-start: 6px;
 }
 .room-chat-bubble:first-child {
 	padding-block-start: 0;
@@ -224,7 +224,22 @@
 .room-message-stack {
 	align-items: flex-start;
 	gap: 2px;
-	max-inline-size: min(100%, 34ch);
+	max-inline-size: min(100%, 42ch);
+}
+/* The time sits beside the bubble instead of taking a row of its own. */
+.room-message-line {
+	display: flex;
+	align-items: flex-end;
+	gap: 6px;
+	max-inline-size: 100%;
+}
+.room-chat-bubble.is-mine .room-message-line {
+	flex-direction: row-reverse;
+}
+.room-message-line > [data-slot="message-footer"] {
+	flex: none;
+	line-height: 1.4;
+	white-space: nowrap;
 }
 .room-chat-bubble.is-mine .room-message-stack {
 	align-items: flex-end;
@@ -235,8 +250,9 @@
 	line-height: 1.4;
 }
 .room-message-content {
+	min-inline-size: 0;
 	margin: 0;
-	padding: 6px 10px;
+	padding: 4px 10px;
 	border-radius: 12px;
 	background: var(--secondary);
 	color: var(--foreground);
@@ -273,7 +289,7 @@
 }
 .room-chat-empty,
 .room-chat-system {
-	padding: 8px 4px;
+	padding: 4px;
 	text-align: center;
 	font-size: 0.75rem;
 	line-height: 1.5;
@@ -283,10 +299,12 @@
 	margin-block: auto;
 }
 .room-chat-system p {
+	display: inline;
 	margin: 0;
 }
 .room-chat-system time {
-	display: block;
+	margin-inline-start: 6px;
+	white-space: nowrap;
 }
 .room-chat-form {
 	flex-shrink: 0;
@@ -401,6 +419,20 @@
 	justify-content: flex-end;
 	gap: 5px;
 	margin-block-start: 8px;
+}
+@media (max-width: 900px) {
+	.room-chat-messages {
+		padding-block: 4px;
+	}
+	.room-chat-form {
+		padding: 4px;
+	}
+	.room-composer-row {
+		padding: 0;
+	}
+	.room-composer-meta:not([data-near-limit]) {
+		display: none;
+	}
 }
 /* Touch keyboards have no Shift+Enter; bring the counter back only near the limit. */
 @media (pointer: coarse) {

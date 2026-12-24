@@ -35,10 +35,10 @@
 		min-block-size: 0;
 	}
 	.lunch-room.room-live .room-layout[data-chat-collapsed="false"] {
-		grid-template-rows: minmax(0, 1.7fr) minmax(0, 1fr);
+		grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr);
 	}
 	.lunch-room.room-live .room-layout[data-chat-collapsed="true"] {
-		grid-template-rows: minmax(0, 1fr) 48px;
+		grid-template-rows: minmax(0, 1fr) 44px;
 	}
 	.lunch-room.room-live .room-primary-column {
 		container-type: size;

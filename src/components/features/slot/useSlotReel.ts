@@ -347,6 +347,7 @@ export function useSlotReel(next: SlotState) {
 		};
 		frame();
 		let boardWidth = canvas.clientWidth;
+		let cabinetTop = cabinet.offsetTop;
 		const sizes =
 			typeof ResizeObserver === "undefined"
 				? null
@@ -354,6 +355,7 @@ export function useSlotReel(next: SlotState) {
 						const width = canvas.clientWidth;
 						if (
 							width !== boardWidth ||
+							cabinet.offsetTop !== cabinetTop ||
 							entries.some(
 								(entry) => entry.target === cabinet || entry.target === drum,
 							)
@@ -361,6 +363,12 @@ export function useSlotReel(next: SlotState) {
 							layout();
 						else updateSheet();
 						boardWidth = width;
+						if (cabinet.offsetTop !== cabinetTop) {
+							// Folding the controls moves the cabinet; repaint before this frame shows.
+							cabinetTop = cabinet.offsetTop;
+							cancelAnimationFrame(raf);
+							frame();
+						}
 					});
 		sizes?.observe(cabinet);
 		sizes?.observe(drum);
