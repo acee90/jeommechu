@@ -121,6 +121,12 @@ try {
 			reducedMotion: reduce ? "reduce" : "no-preference",
 		});
 		await page.setViewportSize({ width, height });
+		const options = page.getByRole("button", { name: "게임 옵션" });
+		if (
+			(await options.isVisible()) &&
+			(await options.getAttribute("aria-expanded")) === "false"
+		)
+			await options.click();
 		const wheel = board.locator(".picnic-wheel");
 		await wheel.scrollIntoViewIfNeeded();
 		// Wait for the ResizeObserver layout and the following paint after resizing or unfolding.

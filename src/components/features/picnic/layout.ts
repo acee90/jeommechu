@@ -115,6 +115,8 @@ export type StageScene = {
 	/** The ticket or wheel occupies the top of the same canvas as the lists. */
 	mainHeight?: number;
 	continuous?: boolean;
+	/** False while the controls above the board are folded. */
+	toolbar?: boolean;
 	landing?: number;
 	voteMotionRound?: string;
 	sound?: { enabled: boolean; supported: boolean };
@@ -142,17 +144,24 @@ export type StageScene = {
 };
 
 // Logical CSS pixels, shared by the drawing and its keyboard/pointer targets.
-export function stageLayout(width: number, height: number, continuous = false) {
+export function stageLayout(
+	width: number,
+	height: number,
+	continuous = false,
+	toolbar = true,
+) {
 	const small = width < 360;
 	const pad = small ? 8 : 14;
 	const top = small ? 8 : 11;
-	const wheelSide = Math.max(1, Math.min(width, height - 61, 480));
+	// Narrow screens fold the 48px row of controls above the wheel.
+	const folded = toolbar ? 0 : 48;
+	const wheelSide = Math.max(1, Math.min(width, height - 61 + folded, 480));
 	const heroWidth = Math.min(
 		width - (small ? 24 : 48),
 		continuous ? wheelSide * 0.81 : 568,
 	);
 	const heroHeight = Math.min(continuous ? 116 : 164, heroWidth * 0.46);
-	const ticketTop = continuous ? 132 : small ? 70 : 78;
+	const ticketTop = (continuous ? 132 : small ? 70 : 78) - folded;
 	return {
 		width,
 		height,
@@ -160,7 +169,7 @@ export function stageLayout(width: number, height: number, continuous = false) {
 		top,
 		wheelSide,
 		// Extra board height belongs below the wheel, next to the spin control.
-		wheelY: 56 + wheelSide / 2,
+		wheelY: 56 - folded + wheelSide / 2,
 		hubSize: Math.max(48, (wheelSide * 94) / 440),
 		heroWidth,
 		heroHeight,

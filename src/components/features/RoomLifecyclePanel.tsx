@@ -1,4 +1,4 @@
-import { List, LoaderCircle, Trash2 } from "lucide-react";
+import { List, LoaderCircle, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
 	AlertDialog,
@@ -81,6 +81,7 @@ function filterSignature(filter: GameFilter) {
 export default function RoomLifecyclePanel({
 	room,
 	solo = false,
+	gamePicker,
 	switchTarget,
 	onFinishSwitch,
 	busy,
@@ -92,6 +93,8 @@ export default function RoomLifecyclePanel({
 }: {
 	room: Room;
 	solo?: boolean;
+	/** Replaces the game title on narrow screens. */
+	gamePicker?: ReactNode;
 	switchTarget: DrawView | null;
 	onFinishSwitch: (accepted: boolean) => void;
 	busy: boolean;
@@ -152,6 +155,7 @@ export default function RoomLifecyclePanel({
 	);
 	const [recommendationPending, setRecommendationPending] = useState(false);
 	const recommendationAttempt = useRef(0);
+	const [optionsOpen, setOptionsOpen] = useState(false);
 	const [guestCandidatesOpen, setGuestCandidatesOpen] = useState(false);
 	const phaseTitleRef = useRef<HTMLHeadingElement>(null);
 	const editorTitleRef = useRef<HTMLHeadingElement>(null);
@@ -761,6 +765,23 @@ export default function RoomLifecyclePanel({
 			<span className="sr-only" id={`${id}-candidate-count`}>
 				전체 후보 {candidates.length}개 중 이번 추첨 {eligible.length}개
 			</span>
+			{!listScreen && snapshot && (
+				<Button
+					variant={optionsOpen ? "secondary" : "outline"}
+					size="touch"
+					className="room-options-toggle"
+					aria-label="게임 옵션"
+					aria-expanded={optionsOpen}
+					title="중복 없이 추첨 · 당첨 내역 · 효과음"
+					onClick={() => setOptionsOpen(!optionsOpen)}
+				>
+					{optionsOpen ? (
+						<X aria-hidden="true" />
+					) : (
+						<SlidersHorizontal aria-hidden="true" />
+					)}
+				</Button>
+			)}
 		</div>
 	);
 
@@ -768,6 +789,7 @@ export default function RoomLifecyclePanel({
 		<section
 			className="room-lifecycle-panel"
 			data-phase={phase}
+			data-options-open={optionsOpen || undefined}
 			aria-label="게임 진행"
 		>
 			{!pinballBoard && (
@@ -778,6 +800,7 @@ export default function RoomLifecyclePanel({
 								{phaseLabel}
 							</h2>
 						)}
+						{!listScreen && gamePicker}
 						{!listScreen && snapshot && (
 							<span className="room-view-label">
 								<span className="sr-only">현재 게임 · </span>
@@ -1195,7 +1218,12 @@ export default function RoomLifecyclePanel({
 									onToggle: room.updateRoomOptions,
 									onReset: room.resetExclusions,
 								},
-								pinballBoard ? candidateTools : null,
+								pinballBoard ? (
+									<>
+										{gamePicker}
+										{candidateTools}
+									</>
+								) : null,
 							)}
 						</div>
 					</div>

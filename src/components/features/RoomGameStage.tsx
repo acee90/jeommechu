@@ -148,6 +148,7 @@ export default function RoomGameStage({
 		width: 320,
 		height: 352,
 		mainHeight: 352,
+		toolbar: true,
 	});
 	const [hover, setHover] = useState<Control | null>(null);
 	const [pressed, setPressed] = useState<Control | null>(null);
@@ -241,12 +242,15 @@ export default function RoomGameStage({
 			const width = el.clientWidth,
 				height = el.clientHeight;
 			const mainHeight = main.current?.clientHeight || height;
+			const bar = el.querySelector<HTMLElement>(":scope > .picnic-options");
+			const toolbar = !bar || bar.offsetHeight > 0;
 			setSize((current) =>
 				current.width === width &&
 				current.height === height &&
-				current.mainHeight === mainHeight
+				current.mainHeight === mainHeight &&
+				current.toolbar === toolbar
 					? current
-					: { width, height, mainHeight },
+					: { width, height, mainHeight, toolbar },
 			);
 		}
 		measure();
@@ -257,6 +261,8 @@ export default function RoomGameStage({
 		const observer = new ResizeObserver(measure);
 		observer.observe(el);
 		if (main.current) observer.observe(main.current);
+		const bar = el.querySelector(":scope > .picnic-options");
+		if (bar) observer.observe(bar);
 		return () => observer.disconnect();
 	}, [slot]);
 	const feedback = useRoomFeedback({ draw, ...voting });
@@ -444,7 +450,11 @@ export default function RoomGameStage({
 		continuous: Boolean(wheel),
 		landing: draw?.toRotation,
 		voteMotionRound,
-		sound: sound && { enabled: sound.enabled, supported: sound.supported },
+		toolbar: size.toolbar,
+		sound:
+			size.toolbar && sound
+				? { enabled: sound.enabled, supported: sound.supported }
+				: undefined,
 		wheel: {
 			labels: getWheelLabels(candidates, numbers),
 			count: candidates.length,
@@ -457,7 +467,12 @@ export default function RoomGameStage({
 		hover,
 		pressed,
 	};
-	const layout = stageLayout(size.width, size.mainHeight, Boolean(wheel));
+	const layout = stageLayout(
+		size.width,
+		size.mainHeight,
+		Boolean(wheel),
+		size.toolbar,
+	);
 	const box = {
 		"--pad": `${layout.pad}px`,
 		"--top": `${layout.top}px`,
@@ -504,7 +519,8 @@ export default function RoomGameStage({
 			>
 				<PicnicArt
 					scene={scene}
-					{...size}
+					width={size.width}
+					height={size.height}
 					rotorRef={wheel?.rotorRef}
 					motionOff={reducedMotion}
 					drive={activeDrive}
