@@ -127,7 +127,11 @@ describe("shared solo game screen", () => {
 		expect(screen.queryByRole("button", { name: /싫어요/ })).toBeNull();
 		expect(screen.queryByText(/명 참여/)).toBeNull();
 		expect(screen.getByRole("button", { name: "다시 돌리기" })).toBe(spin);
-		expect(controls?.querySelectorAll("button")).toHaveLength(1);
+		expect(
+			within(controls as HTMLElement).getByRole("button", {
+				name: "대기화면으로 이동",
+			}),
+		).toBeTruthy();
 		expect(controls?.closest(".slot-machine")?.querySelector("canvas")).toBe(
 			canvas,
 		);

@@ -60,7 +60,7 @@
 		outline-offset: calc(-1 * var(--focus-ring-offset));
 	}
 	/* Keep the spin control reachable while chat covers the lower board. */
-	.lunch-room.room-live .picnic-spin-footer {
+	.lunch-room.room-live .picnic-spin-footer:not([data-viewer]) {
 		position: sticky;
 		inset-block-end: 0;
 		z-index: 5;
@@ -74,6 +74,10 @@
 	/* Fit the whole track and its ranking inside the pane. */
 	.lunch-room.room-live .pinball-stage {
 		--pinball-board-h: min(130cqi, clamp(14rem, calc(100cqb - 24px), 42rem));
+	}
+	/* Before the race, leave room for the names under the track. */
+	.lunch-room.room-live .pinball-body:has(> .pinball-legend) {
+		--pinball-board-h: min(130cqi, clamp(12rem, calc(100cqb - 232px), 42rem));
 	}
 	.lunch-room.room-live .pinball-start:not(.pinball-early-finish) {
 		position: sticky;

@@ -709,8 +709,9 @@ describe("current result feedback and frozen history", () => {
 		fireEvent.click(screen.getByRole("button", { name: "싫어요 투표" }));
 		expect(room.vote).toHaveBeenCalledOnce();
 		expect(next.matches(":disabled")).toBe(true);
+		fireEvent.click(screen.getByRole("button", { name: "후보" }));
 		expect(
-			screen.getByRole("button", { name: "후보" }).matches(":disabled"),
+			screen.getByRole("button", { name: "후보 편집" }).matches(":disabled"),
 		).toBe(true);
 		fireEvent.click(next);
 		expect(room.nextRound).not.toHaveBeenCalled();
@@ -2900,6 +2901,10 @@ describe("synchronized lunch room UI", () => {
 		).toBeNull();
 		expect(document.querySelector(".room-waiting-actions")).toBeNull();
 		fireEvent.click(edit);
+		// Looking at the list must not move the room.
+		expect(room.enterEditing).not.toHaveBeenCalled();
+		expect(screen.getByRole("region", { name: "후보 목록" })).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "후보 편집" }));
 		expect(room.enterEditing).toHaveBeenCalledOnce();
 		expect(screen.queryByRole("button", { name: "게임 필터" })).toBeNull();
 		expect(screen.queryByRole("dialog")).toBeNull();
@@ -4043,7 +4048,9 @@ describe("synchronized lunch room UI", () => {
 		expect(
 			board.queryByRole("heading", { name: "실시간 투표 현황" }),
 		).toBeNull();
-		expect(board.getByText("다시 돌리면 투표가 마감돼요")).toBeTruthy();
+		expect(
+			board.getByText("대기화면으로 가거나 다시 돌리면 투표가 마감돼요"),
+		).toBeTruthy();
 		expect(board.queryByRole("button", { name: /당첨 제외 후보/ })).toBeNull();
 		fireEvent.click(board.getByRole("button", { name: "당첨 내역 열기" }));
 		const history = within(screen.getByRole("dialog", { name: "당첨 내역" }));
@@ -4062,12 +4069,31 @@ describe("synchronized lunch room UI", () => {
 		expect(room.startDraw).toHaveBeenCalledOnce();
 	});
 
+	it.each([
+		"wheel",
+		"slot-v1",
+	] as const)("lets only the host return to waiting from a %s result", (viewMode) => {
+		const current = { ...draw(baseTime - 8000), viewMode };
+		room.self = { id: "host-client", isHost: true };
+		room.snapshot = snapshot({ status: "result", viewMode, draw: current });
+		const view = render(<LunchRoomPage roomId={roomId} />);
+		fireEvent.click(screen.getByRole("button", { name: "대기화면으로 이동" }));
+		expect(room.nextRound).toHaveBeenCalledExactlyOnceWith(current.id);
+		expect(room.startDraw).not.toHaveBeenCalled();
+		updateRoom(view, { self: { id: "guest-client", isHost: false } });
+		expect(
+			screen.queryByRole("button", { name: "대기화면으로 이동" }),
+		).toBeNull();
+	});
+
 	it("confirms closing result voting before moving the host to candidate editing and focuses the editor", () => {
 		const current = draw(baseTime - 8000);
 		room.self = { id: "host-client", isHost: true };
 		room.snapshot = snapshot({ status: "result", draw: current });
 		const view = render(<LunchRoomPage roomId={roomId} />);
-		const edit = screen.getByRole("button", { name: "후보" });
+		fireEvent.click(screen.getByRole("button", { name: "후보" }));
+		expect(screen.queryByRole("alertdialog")).toBeNull();
+		const edit = screen.getByRole("button", { name: "후보 편집" });
 		fireEvent.click(edit);
 		expect(room.nextRound).not.toHaveBeenCalled();
 		const confirm = screen.getByRole("alertdialog", {

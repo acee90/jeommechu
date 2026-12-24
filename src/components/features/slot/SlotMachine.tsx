@@ -39,6 +39,7 @@ type Props = {
 	holdHint?: ReactNode;
 	drawButtonProps?: ComponentPropsWithoutRef<"button">;
 	canReplay?: boolean;
+	nextButton?: ReactNode;
 	countdown?: ReactElement;
 	result: BallotScene["result"];
 	/** Rendered outside the canvas-painted cabinet and reveal areas. */
@@ -69,6 +70,7 @@ export default function SlotMachine({
 	holdHint,
 	drawButtonProps,
 	canReplay = false,
+	nextButton,
 	countdown,
 	result,
 	resultLinks,
@@ -207,12 +209,13 @@ export default function SlotMachine({
 						<div className="slot-payline" aria-hidden="true" />
 					</div>
 				</div>
-				<div className="slot-controls">
+				<div className="slot-controls spin-actions">
+					{nextButton}
 					{host ? (
 						<Button
 							id={buttonId}
 							ref={buttonRef}
-							className="slot-action"
+							className="slot-action spin-action"
 							size="lg"
 							disabled={blocked}
 							aria-busy={busy || undefined}

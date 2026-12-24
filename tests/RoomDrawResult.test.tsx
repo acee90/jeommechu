@@ -117,9 +117,7 @@ describe("optimistic room result voting", () => {
 		expect(send).toHaveBeenCalledExactlyOnceWith("optimistic-round", "up");
 		expect(next.disabled).toBe(true);
 		expect(
-			screen
-				.getByRole("button", { name: "바로 다시 뽑기" })
-				.matches(":disabled"),
+			screen.getByRole("button", { name: "다시 돌리기" }).matches(":disabled"),
 		).toBe(true);
 		expect(screen.getByText("3명 참여")).toBeTruthy();
 		expect(

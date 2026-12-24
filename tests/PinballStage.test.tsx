@@ -47,6 +47,55 @@ describe("PinballStage", () => {
 		vi.restoreAllMocks();
 	});
 
+	it("경주 전에 공 번호가 어떤 후보인지 보여준다", () => {
+		render(
+			<PinballStage
+				candidates={makeCandidates(2)}
+				numbers={[7, 12]}
+				running={false}
+				canStart
+				host
+				clockOffset={0}
+				reduced={false}
+				start={vi.fn()}
+				options={null}
+				actions={null}
+			/>,
+		);
+		const names = within(
+			screen.getByRole("list", { name: "공 번호와 후보" }),
+		).getAllByRole("listitem");
+		expect(names.map(({ textContent }) => textContent)).toEqual([
+			"7메뉴 1",
+			"12메뉴 2",
+		]);
+	});
+
+	it("넓은 화면에서는 경주 중 순위를 펼쳐 두고 접을 수 있다", () => {
+		vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(700);
+		vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
+		vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+		render(
+			<PinballStage
+				candidates={makeCandidates(3)}
+				frames={{ current: [makeFrame()] }}
+				running
+				canStart={false}
+				host
+				clockOffset={0}
+				reduced={false}
+				start={vi.fn()}
+				options={null}
+				actions={null}
+			/>,
+		);
+		const toggle = screen.getByRole("button", { name: "실시간 순위" });
+		expect(toggle.getAttribute("aria-expanded")).toBe("true");
+		fireEvent.click(toggle);
+		expect(toggle.getAttribute("aria-expanded")).toBe("false");
+		expect(screen.queryByRole("list", { name: "전체 후보 순위" })).toBeNull();
+	});
+
 	it("1등 골인 후 방장에게 '지금 결과 확정' 버튼을 노출하고 라운드 ID로 요청한다", () => {
 		const frames = { current: [makeFrame()] };
 		const onFinish = vi.fn(() => true);

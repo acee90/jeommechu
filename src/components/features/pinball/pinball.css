@@ -167,7 +167,8 @@
 	min-width: 0;
 	overflow-wrap: anywhere;
 }
-.pinball-list i {
+.pinball-list i,
+.pinball-legend i {
 	flex: none;
 	display: grid;
 	place-items: center;
@@ -296,4 +297,69 @@
 }
 .pinball-list h3 small {
 	font-weight: 500;
+}
+.pinball-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 14px;
+	max-height: 7rem;
+	margin: 12px 0 0;
+	padding: 4px;
+	overflow: auto;
+	list-style: none;
+	scrollbar-width: thin;
+	overscroll-behavior: contain;
+}
+.pinball-legend:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: 0;
+}
+.pinball-legend li {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	min-width: 0;
+	min-height: 28px;
+	font-size: 0.875rem;
+	line-height: 1.2;
+}
+.pinball-legend span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+/* The names keep one place beside the track before and during the race. */
+.pinball-body[data-side] {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 13rem);
+	column-gap: 12px;
+}
+.pinball-body[data-side] > .course {
+	grid-area: 1 / 1;
+}
+.pinball-body[data-side] > .pinball-list {
+	display: contents;
+}
+.pinball-body[data-side] .pinball-hud {
+	z-index: 1;
+	grid-area: 1 / 1;
+	place-self: end start;
+	margin: 8px;
+}
+.pinball-body[data-side] :is(.pinball-legend, .pinball-list ol) {
+	grid-area: 1 / 2;
+	align-content: start;
+	margin: 0;
+	max-height: var(--pinball-board-h);
+	padding: 6px;
+	background: var(--paper);
+	border-radius: var(--control-radius);
+}
+.pinball-body[data-side] .pinball-legend {
+	display: grid;
+	gap: 2px;
+}
+.pinball-body[data-side] .pinball-legend li {
+	gap: 8px;
+	min-height: 32px;
+	padding: 4px 8px;
 }

@@ -310,7 +310,7 @@ export function RoomFeedbackDetails({
 			</fieldset>
 			{!onBoard && mode === "results" && isHost && !readOnly && (
 				<p className="room-feedback-timing-note">
-					후보 편집을 열거나, 대기화면으로 이동하거나, 다시 뽑으면 투표가
+					후보 편집을 열거나, 대기화면으로 이동하거나, 다시 추첨하면 투표가
 					마감돼요.
 				</p>
 			)}
