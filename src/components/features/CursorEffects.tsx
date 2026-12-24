@@ -22,11 +22,11 @@ const durations: Record<RoomEffectKind, number> = {
 };
 const emoji = { clap: "👏", please: "🙏", laugh: "😂" };
 /** A long message above this height would slide under the title row. */
-const belowUnder = 170;
+const belowUnder = 140;
 const maxShown = 40;
 const sparks = Array.from({ length: 24 }, (_, index) => ({
 	angle: `${index * 15}deg`,
-	distance: `${index % 2 ? 48 : 84}px`,
+	distance: `${index % 2 ? 26 : 44}px`,
 }));
 
 /** Holds reactions for as long as each one lasts. Drumrolls last until the draw ends. */
@@ -75,13 +75,20 @@ export function useCursorEffects(busy: boolean) {
 	return { effects, addEffect, clearEffects };
 }
 
-function EffectArt({ effect }: { effect: ShownEffect }) {
+function EffectArt({ effect, name }: { effect: ShownEffect; name: string }) {
+	const author = <span className="cursor-effect-author">{name}</span>;
 	switch (effect.kind) {
 		case "say":
-			return <span className="cursor-effect-bubble">{effect.text}</span>;
+			return (
+				<span className="cursor-effect-bubble">
+					{author}
+					{effect.text}
+				</span>
+			);
 		case "drumroll":
 			return (
 				<span className="cursor-effect-bubble cursor-effect-drum">
+					{author}
 					<span className="cursor-effect-drum-icon">🥁</span>
 					{[..."두구두구"].map((letter, index) => (
 						<span
@@ -119,14 +126,17 @@ export default function CursorEffects({
 	area,
 	participants,
 	colorOf,
+	busy,
 }: {
 	effects: ShownEffect[];
 	area: CursorArea;
 	participants: readonly RoomParticipant[];
 	colorOf: (id: string) => number;
+	/** Reactions turn see-through while a draw runs beneath them. */
+	busy: boolean;
 }) {
 	return (
-		<div className="cursor-effects">
+		<div className="cursor-effects" data-busy={busy || undefined}>
 			{effects.map((effect) => {
 				const author = participants.find(
 					({ id }) => id === effect.participantId,
@@ -150,8 +160,10 @@ export default function CursorEffects({
 							} as CSSProperties
 						}
 					>
-						<EffectArt effect={effect} />
-						<span className="cursor-effect-name">{author.name}</span>
+						<EffectArt effect={effect} name={author.name} />
+						{effect.kind !== "say" && effect.kind !== "drumroll" && (
+							<span className="cursor-effect-name">{author.name}</span>
+						)}
 					</div>
 				);
 			})}

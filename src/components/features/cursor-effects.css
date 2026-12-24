@@ -3,6 +3,9 @@
 	inset: 0;
 	overflow: clip;
 }
+.cursor-effects[data-busy] {
+	opacity: 0.7;
+}
 /* The participant colors come from shared-cursors.css. */
 .cursor-effect {
 	position: absolute;
@@ -11,7 +14,7 @@
 	align-items: center;
 	gap: 2px;
 	inline-size: max-content;
-	max-inline-size: min(240px, 80%);
+	max-inline-size: min(180px, 60%);
 	translate: var(--shift) -100%;
 }
 .cursor-effect[data-below] {
@@ -26,7 +29,7 @@
 	translate: -50% -50%;
 }
 .cursor-effect-name {
-	padding: 1px 8px;
+	padding: 0 6px;
 	border-radius: 999px;
 	background: var(--cursor);
 	color: #fff;
@@ -36,29 +39,34 @@
 	white-space: nowrap;
 }
 .cursor-effect-bubble {
-	padding: 8px 12px;
-	border: 2px solid var(--cursor);
-	border-radius: var(--control-radius);
+	padding: 3px 8px;
+	border: 1px solid var(--cursor);
+	border-radius: 10px;
 	background: var(--card);
 	color: var(--ink);
-	font-size: 16px;
-	font-weight: 600;
+	font-size: 13px;
+	font-weight: 500;
 	line-height: 1.4;
 	overflow-wrap: anywhere;
+}
+.cursor-effect-author {
+	margin-inline-end: 5px;
+	color: var(--cursor);
+	font-size: 12px;
+	font-weight: 700;
 }
 .cursor-effect-drum {
 	display: flex;
 	align-items: center;
 	gap: 1px;
-	font-size: 18px;
-	font-weight: 800;
+	font-weight: 700;
 	white-space: nowrap;
 }
 .cursor-effect-drum-icon {
-	margin-inline-end: 5px;
+	margin-inline-end: 3px;
 }
 .cursor-effect-emoji {
-	font-size: 44px;
+	font-size: 26px;
 	line-height: 1.1;
 }
 .cursor-effect-firework {
@@ -68,10 +76,10 @@
 }
 .cursor-effect-firework i {
 	position: absolute;
-	inset-block-start: calc(50% - 4px);
-	left: calc(50% - 4px);
-	inline-size: 8px;
-	block-size: 8px;
+	inset-block-start: calc(50% - 2.5px);
+	left: calc(50% - 2.5px);
+	inline-size: 5px;
+	block-size: 5px;
 	border-radius: 50%;
 	background: var(--cursor);
 	opacity: 0;
@@ -138,7 +146,7 @@
 	}
 	to {
 		opacity: 0;
-		transform: translateY(-64px) scale(1);
+		transform: translateY(-36px) scale(1);
 	}
 }
 @keyframes cursor-effect-shake {
@@ -155,7 +163,7 @@
 		translate: 0 0;
 	}
 	40% {
-		translate: 0 -5px;
+		translate: 0 -3px;
 	}
 }
 @keyframes cursor-effect-spark {

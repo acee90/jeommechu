@@ -19,7 +19,7 @@ const simpleEffects = [
 ] as const;
 export type SimpleEffectKind = (typeof simpleEffects)[number];
 export type RoomEffectKind = RoomEffect["kind"];
-export const maxSayLength = 40;
+export const maxSayLength = 30;
 
 /** Client send interval; the last position in an interval is always sent. */
 export const cursorIntervalMs = 100;

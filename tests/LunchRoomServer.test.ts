@@ -783,7 +783,7 @@ describe("shared cursors", () => {
 
 	it.each([
 		{ kind: "say", text: " " },
-		{ kind: "say", text: "가".repeat(41) },
+		{ kind: "say", text: "가".repeat(31) },
 		{ kind: "say" },
 		{ kind: "unknown" },
 	])("rejects the reaction %j", async (effect) => {

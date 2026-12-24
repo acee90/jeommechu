@@ -250,6 +250,7 @@ export default function SharedCursors({
 						area={area}
 						participants={participants}
 						colorOf={colorOf}
+						busy={busy}
 					/>
 				)}
 				{participants.map(({ id, name }) => {

@@ -47,8 +47,8 @@ const actions: { kind: RoomEffectKind; icon: string; label: string }[] = [
 const longPressMs = 500;
 const pressDistance = 10;
 /** Half of the menu, or of the message box, plus a gap to the screen edge. */
-const menuReach = 128;
-const sayReach = 156;
+const menuReach = 106;
+const sayReach = 136;
 
 function keepInside(position: number, size: number, reach: number) {
 	return Math.max(
@@ -234,7 +234,7 @@ export default function CursorActionMenu({
 						aria-label="반응 남기기"
 						aria-labelledby={undefined}
 						align="center"
-						sideOffset={-120}
+						sideOffset={-98}
 						avoidCollisions={false}
 						loop
 						onContextMenu={(event) => event.preventDefault()}
