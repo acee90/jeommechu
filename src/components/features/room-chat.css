@@ -145,7 +145,7 @@
 	color: var(--muted);
 	margin: 5px 0;
 }
-.room-draw-access {
+.room-member-option {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;

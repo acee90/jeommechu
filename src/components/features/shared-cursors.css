@@ -1,0 +1,104 @@
+.room-draw-panel:has(> .shared-cursors) {
+	position: relative;
+}
+.shared-cursors {
+	position: absolute;
+	z-index: 5;
+	container-type: size;
+	pointer-events: none;
+}
+.shared-cursor {
+	--cursor: #1f5fbf;
+	position: absolute;
+	inset-block-start: 0;
+	left: 0;
+	inline-size: 0;
+	block-size: 0;
+}
+.shared-cursor[data-color="1"] {
+	--cursor: #9c2f86;
+}
+.shared-cursor[data-color="2"] {
+	--cursor: #1d7044;
+}
+.shared-cursor[data-color="3"] {
+	--cursor: #6a43b5;
+}
+.shared-cursor[data-color="4"] {
+	--cursor: #b3261e;
+}
+.shared-cursor[data-color="5"] {
+	--cursor: #0b6b78;
+}
+.shared-cursor[data-color="6"] {
+	--cursor: #7a4b12;
+}
+.shared-cursor[data-color="7"] {
+	--cursor: #45484f;
+}
+.shared-cursor svg {
+	position: absolute;
+	overflow: visible;
+	fill: var(--cursor);
+	stroke: #fff;
+	stroke-width: 1.5;
+	stroke-linejoin: round;
+}
+.shared-cursor-name {
+	position: absolute;
+	inset-block-start: 16px;
+	left: 10px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: var(--cursor);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 1.5;
+	white-space: nowrap;
+}
+/* Names near the right edge open to the left so they never widen the page. */
+.shared-cursor[data-flip] .shared-cursor-name {
+	right: 0;
+	left: auto;
+}
+.shared-cursor-tap {
+	position: absolute;
+	left: -22px;
+	inset-block-start: -22px;
+	inline-size: 44px;
+	block-size: 44px;
+	border: 3px solid var(--cursor);
+	border-radius: 50%;
+	opacity: 0;
+}
+.shared-cursor[data-kind="touch"] .shared-cursor-name {
+	inset-block-start: 24px;
+	left: 0;
+}
+.shared-cursor[data-kind="touch"][data-flip] .shared-cursor-name {
+	left: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.shared-cursor:not([data-kind="touch"]) {
+		transition: transform 110ms linear;
+	}
+	.shared-cursor-tap {
+		animation: shared-cursor-tap 700ms ease-out;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.shared-cursor[data-kind="touch"] .shared-cursor-tap {
+		opacity: 1;
+	}
+}
+@keyframes shared-cursor-tap {
+	from {
+		opacity: 1;
+		scale: 0.3;
+	}
+	to {
+		opacity: 0;
+		scale: 1.2;
+	}
+}

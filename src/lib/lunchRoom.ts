@@ -11,6 +11,7 @@ import {
 	maxPinballCandidates,
 	type PinballFrame,
 } from "./pinball";
+import { parseRoomCursor, type RoomCursor } from "./roomCursor";
 import {
 	getSpinDeadline,
 	getSpinLanding,
@@ -319,6 +320,9 @@ export type ClientMessage =
 	  }
 	| { type: "activity" }
 	| { type: "room-close"; id: string }
+	| ({ type: "cursor" } & RoomCursor)
+	/** Cursors go only to connections that asked for them. */
+	| { type: "cursor-watch"; enabled: boolean }
 	/** Omitting participantId changes access for everyone in the room. */
 	| {
 			type: "draw-access";
@@ -454,6 +458,7 @@ function parseChatTrace(value: unknown): ChatTrace | undefined {
 
 export type ServerMessage =
 	| PinballFrame
+	| ({ type: "cursor"; participantId: string } & RoomCursor)
 	| {
 			type: "chat-ack" | "chat-message";
 			roomId: string;
@@ -826,6 +831,14 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
 				: null;
 		case "room-close":
 			return isId(value.id) ? { type: "room-close", id: value.id } : null;
+		case "cursor": {
+			const cursor = parseRoomCursor(value);
+			return cursor && { type: "cursor", ...cursor };
+		}
+		case "cursor-watch":
+			return typeof value.enabled === "boolean"
+				? { type: "cursor-watch", enabled: value.enabled }
+				: null;
 		case "draw-access":
 			return isId(value.id) &&
 				typeof value.allowed === "boolean" &&
@@ -1675,6 +1688,12 @@ export function parseServerMessage(raw: unknown): ServerMessage | null {
 	switch (value.type) {
 		case "pinball":
 			return isPinballFrame(value) ? value : null;
+		case "cursor": {
+			const cursor = parseRoomCursor(value);
+			return cursor && isId(value.participantId)
+				? { type: "cursor", participantId: value.participantId, ...cursor }
+				: null;
+		}
 		case "ack":
 			return isId(value.requestId)
 				? { type: "ack", requestId: value.requestId }

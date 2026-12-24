@@ -500,6 +500,8 @@ export function useSoloLunch(
 		sendChat: unavailable,
 		updateCandidates: unavailable,
 		setDrawAccess: async () => false,
+		sendCursor: noop,
+		watchCursors: () => noop,
 		reconnect: noop,
 		clearError: () => setError(""),
 		localChatMessages: [],

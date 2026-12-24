@@ -56,6 +56,8 @@ type Props = {
 	inputRef: RefObject<HTMLTextAreaElement | null>;
 	onToggle: () => void;
 	onInteract: () => void;
+	showCursors: boolean;
+	onShowCursorsChange: (show: boolean) => void;
 };
 
 export default function RoomChatPanel(props: Props) {
@@ -79,6 +81,8 @@ function RoomChatPanelContent({
 	inputRef: chatInputRef,
 	onToggle,
 	onInteract,
+	showCursors,
+	onShowCursorsChange,
 	onFollowChange,
 }: Props & { onFollowChange: (follow: boolean) => void }) {
 	const id = useId();
@@ -497,8 +501,21 @@ function RoomChatPanelContent({
 								연결이 끊겨 마지막으로 받은 상태를 표시합니다.
 							</p>
 						)}
+						<div className="room-member-option">
+							<Label htmlFor={`${id}-cursors`}>커서 함께 보기</Label>
+							<Switch
+								id={`${id}-cursors`}
+								size="lg"
+								checked={showCursors}
+								aria-describedby={`${id}-cursors-note`}
+								onCheckedChange={onShowCursorsChange}
+							/>
+						</div>
+						<p id={`${id}-cursors-note`} className="room-roster-note">
+							끄면 내 커서도 다른 사람에게 보이지 않아요.
+						</p>
 						{isHost && members.some((member) => !member.isHost) && (
-							<div className="room-draw-access">
+							<div className="room-member-option">
 								<Label htmlFor={`${id}-draw-everyone`}>
 									모두에게 돌리기 허용
 								</Label>

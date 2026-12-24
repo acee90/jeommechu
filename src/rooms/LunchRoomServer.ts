@@ -26,6 +26,7 @@ import {
 	roomHistoryPath,
 } from "@/lib/lunchRoomRequest.server";
 import { maxPinballCandidates } from "@/lib/pinball";
+import { cursorBurst, cursorRefillPerSecond } from "@/lib/roomCursor";
 import {
 	hydrateRoomDrawMetadata,
 	visibleRoomExclusions,
@@ -95,6 +96,7 @@ interface SocketState {
 	closing?: boolean;
 	chatProtocol?: "delta-v1";
 	voteProtocol?: "delta-v1";
+	cursors?: boolean;
 }
 
 interface NicknameAvailabilityResult {
@@ -558,10 +560,19 @@ export class LunchRoomServer extends Server<RoomEnv> {
 		});
 	}
 
+	private cursorAllowance = new WeakMap<
+		Connection,
+		{ at: number; left: number }
+	>();
+
 	async onMessage(connection: Connection<SocketState>, raw: WSMessage) {
 		const started = performance.now();
 		const receivedAt = Date.now();
 		const message = parseClientMessage(raw);
+		if (message?.type === "cursor") {
+			this.relayCursor(connection, message);
+			return;
+		}
 		const queuedAt = performance.now();
 		await this.exclusive(async () => {
 			const queueMs = performance.now() - queuedAt;
@@ -637,6 +648,9 @@ export class LunchRoomServer extends Server<RoomEnv> {
 						message.diagnosticId ? { started, receivedAt, queueMs } : undefined,
 					);
 					break;
+				case "cursor-watch":
+					connection.setState({ ...state, cursors: message.enabled });
+					break;
 				case "draw-access":
 					await this.changeDrawAccess(connection, message);
 					break;
@@ -678,6 +692,37 @@ export class LunchRoomServer extends Server<RoomEnv> {
 					break;
 			}
 		});
+	}
+
+	/** Pointer positions are never stored, queued or counted as activity. */
+	private relayCursor(
+		connection: Connection<SocketState>,
+		{ type, ...cursor }: Extract<ClientMessage, { type: "cursor" }>,
+	) {
+		const state = connection.state;
+		if (!state?.participant || state.closing) return;
+		const now = Date.now();
+		const last = this.cursorAllowance.get(connection);
+		const left = Math.min(
+			cursorBurst,
+			(last?.left ?? cursorBurst) +
+				((now - (last?.at ?? now)) / 1000) * cursorRefillPerSecond,
+		);
+		this.cursorAllowance.set(connection, {
+			at: now,
+			left: left < 1 ? left : left - 1,
+		});
+		if (left < 1) return;
+		const participantId = state.participant.id;
+		for (const peer of this.getConnections<SocketState>()) {
+			if (
+				peer.state?.cursors &&
+				!peer.state.closing &&
+				peer.state.participant &&
+				peer.state.participant.id !== participantId
+			)
+				this.send(peer, { type, participantId, ...cursor });
+		}
 	}
 
 	private isRoomHost(participant: RoomParticipant) {

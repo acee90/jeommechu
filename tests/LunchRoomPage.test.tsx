@@ -1019,6 +1019,8 @@ beforeEach(() => {
 		updateGameFilter: vi.fn(async () => true),
 		resetExclusions: vi.fn(async () => true),
 		setDrawAccess: vi.fn(async () => true),
+		sendCursor: vi.fn(),
+		watchCursors: vi.fn(() => () => {}),
 		vote: vi.fn(() => true),
 		reconnect: vi.fn(),
 		clearError: vi.fn(),

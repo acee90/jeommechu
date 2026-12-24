@@ -33,6 +33,7 @@ import {
 	type RoomDrawStartOptions,
 } from "@/lib/lunchRoom";
 import { removeRecentLunchRoom, saveRecentLunchRoom } from "@/lib/recentRooms";
+import { readCursorPreference, saveCursorPreference } from "@/lib/roomCursor";
 import { getRoomArchiveDraws } from "@/lib/roomGame";
 import {
 	changeSpinDrive,
@@ -46,6 +47,7 @@ import ClosedRoomHistory, {
 	RoomTerminalActions,
 } from "./ClosedRoomHistory";
 import RoomIllustration from "./RoomIllustration";
+import SharedCursors from "./SharedCursors";
 import "./lunch-room.css";
 import "./lunch-room-mobile.css";
 
@@ -87,6 +89,7 @@ export default function LunchSessionPage({
 	const switchRequestRef = useRef(false);
 	const gameTriggerRef = useRef<HTMLButtonElement | null>(null);
 	const [chatCollapsed, setChatCollapsed] = useState(false);
+	const [showCursors, setShowCursors] = useState(readCursorPreference);
 	const [reducedMotion, setReducedMotion] = useState(false);
 	const [localLaunch, setLocalLaunch] = useState(false);
 	const localSpinRef = useRef<LocalSpin | null>(null);
@@ -861,6 +864,13 @@ export default function LunchSessionPage({
 												titleRef={resultTitleRef}
 												titleId={`${id}-winner`}
 											/>
+											{!solo && showCursors && (
+												<SharedCursors
+													key={viewMode}
+													room={room}
+													view={viewMode}
+												/>
+											)}
 											<output className="sr-only" aria-live="polite">
 												{status}
 											</output>
@@ -878,6 +888,11 @@ export default function LunchSessionPage({
 									inputRef={chatInputRef}
 									onToggle={() => setChatCollapsed((value) => !value)}
 									onInteract={keepChatFocus}
+									showCursors={showCursors}
+									onShowCursorsChange={(show) => {
+										setShowCursors(show);
+										saveCursorPreference(show);
+									}}
 								/>
 							)}
 						</RoomGameWorkspace>

@@ -483,6 +483,8 @@ export function RoomPageFixtureProvider({
 			}));
 			return true;
 		},
+		sendCursor: () => {},
+		watchCursors: () => () => {},
 		async setDrawAccess(allowed, participantId) {
 			if (!options.isHost) return false;
 			applySnapshot((value) => {

@@ -705,6 +705,58 @@ describe("shared draw access", () => {
 	});
 });
 
+describe("shared cursors", () => {
+	const at = (x: number) => ({ type: "cursor", kind: "move", x, y: 0.5 });
+	const cursorsOf = (socket: TestSocket) =>
+		messages(socket).filter((message) => message.type === "cursor");
+
+	it("relays positions only to other participants who asked, without storing them", async () => {
+		const { server, context } = await room(false, true);
+		const host = await connect(server, context, "방장", hostToken);
+		const guest = await connect(server, context, "민지");
+		const other = await connect(server, context, "준호");
+		const waiting = await connect(server, context);
+		for (const socket of [host, guest])
+			await send(server, socket, { type: "cursor-watch", enabled: true });
+		const stored = structuredClone([...context.storage.values]);
+		await send(server, guest, at(0.25));
+		await send(server, waiting, at(0.75));
+		expect(cursorsOf(host)).toEqual([
+			{ ...at(0.25), participantId: guest.state?.participant?.id },
+		]);
+		for (const socket of [guest, other, waiting])
+			expect(cursorsOf(socket)).toEqual([]);
+		expect([...context.storage.values]).toEqual(stored);
+
+		await send(server, host, { type: "cursor-watch", enabled: false });
+		await send(server, guest, at(0.5));
+		expect(cursorsOf(host)).toHaveLength(1);
+	});
+
+	it("drops a flood and recovers", async () => {
+		const { server, context } = await room(false, true);
+		const host = await connect(server, context, "방장", hostToken);
+		const guest = await connect(server, context, "민지");
+		await send(server, host, { type: "cursor-watch", enabled: true });
+		for (let index = 0; index < 100; index++)
+			await send(server, guest, at(index / 100));
+		expect(cursorsOf(host)).toHaveLength(20);
+		vi.advanceTimersByTime(1000);
+		await send(server, guest, at(1));
+		expect(cursorsOf(host).at(-1)).toMatchObject({ x: 1 });
+	});
+
+	it("rejects positions outside the board", async () => {
+		const { server, context } = await room(false, true);
+		const host = await connect(server, context, "방장", hostToken);
+		const guest = await connect(server, context, "민지");
+		await send(server, host, { type: "cursor-watch", enabled: true });
+		await send(server, guest, at(1.5));
+		expect(cursorsOf(host)).toEqual([]);
+		expect(hasError(guest, "INVALID_MESSAGE")).toBe(true);
+	});
+});
+
 describe("prepared room entropy", () => {
 	it("prepares once on host entry and consumes different words across rounds after waking", async () => {
 		const sample = await vi.importActual<

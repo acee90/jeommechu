@@ -37,6 +37,7 @@ import {
 	saveLunchRoomName,
 } from "@/lib/lunchRoomClient";
 import type { PinballFrame } from "@/lib/pinball";
+import type { RoomCursor } from "@/lib/roomCursor";
 import { beginRoomTiming } from "@/lib/roomTimings";
 import { getSpinDeadline } from "@/lib/spinDrive";
 
@@ -63,6 +64,7 @@ type RoomError = {
 	kind: "network" | "action" | "protocol" | "terminal" | "entry";
 	message: string;
 };
+type CursorListener = (participantId: string, cursor: RoomCursor) => void;
 export type RoomMutation =
 	| "intake"
 	| "candidate"
@@ -153,6 +155,7 @@ export function useLunchRoom(
 	);
 	const [clockOffset, setClockOffset] = useState(0);
 	const pinballFrames = useRef<PinballFrame[]>([]);
+	const cursorListenerRef = useRef<CursorListener | null>(null);
 	const socketRef = useRef<PartySocket | null>(null);
 	const snapshotRef = useRef<RoomSnapshot | null>(null);
 	const selfRef = useRef<RoomSelf | null>(null);
@@ -514,6 +517,11 @@ export function useLunchRoom(
 					message:
 						"방에서 받은 정보를 확인하지 못했습니다. 다시 연결해 주세요.",
 				});
+				return;
+			}
+			if (message.type === "cursor") {
+				const { type: _, participantId, ...cursor } = message;
+				cursorListenerRef.current?.(participantId, cursor);
 				return;
 			}
 			if (message.type === "pinball") {
@@ -1425,6 +1433,29 @@ export function useLunchRoom(
 		markPending();
 		return true;
 	}
+	/** Cursors are best effort: a lost position is replaced by the next one. */
+	function sendQuietly(message: ClientMessage) {
+		const socket = socketRef.current;
+		if (socket?.readyState !== 1 || !joinedRef.current || terminalRef.current)
+			return;
+		try {
+			socket.send(JSON.stringify(message));
+		} catch {
+			// Reconnection starts a fresh cursor.
+		}
+	}
+	function sendCursor(cursor: RoomCursor) {
+		sendQuietly({ type: "cursor", ...cursor });
+	}
+	function watchCursors(listener: CursorListener) {
+		cursorListenerRef.current = listener;
+		sendQuietly({ type: "cursor-watch", enabled: true });
+		return () => {
+			if (cursorListenerRef.current !== listener) return;
+			cursorListenerRef.current = null;
+			sendQuietly({ type: "cursor-watch", enabled: false });
+		};
+	}
 	function setDriveHeld(drawId: string, held: boolean, sequence: number) {
 		const socket = socketRef.current;
 		if (
@@ -1596,6 +1627,8 @@ export function useLunchRoom(
 		editRoom,
 		closeRoom,
 		setDrawAccess,
+		sendCursor,
+		watchCursors,
 		updateRoomOptions,
 		updateDrawView,
 		switchGame,
