@@ -8,6 +8,7 @@ import {
 import type { RoomParticipant } from "@/lib/lunchRoom";
 import type { RoomEffect, RoomEffectKind } from "@/lib/roomCursor";
 import { type CursorArea, toPixel } from "./cursorArea";
+import ReactionArt from "./ReactionArt";
 import "./cursor-effects.css";
 
 type ShownEffect = RoomEffect & { key: number; participantId: string };
@@ -20,7 +21,8 @@ const durations: Record<RoomEffectKind, number> = {
 	please: 2000,
 	laugh: 2000,
 };
-const emoji = { clap: "👏", please: "🙏", laugh: "😂" };
+/** No longer offered, but a tab from before the menu changed can still send these. */
+const retired = { please: "🙏", laugh: "😂" };
 /** A long message above this height would slide under the title row. */
 const belowUnder = 140;
 const maxShown = 40;
@@ -89,7 +91,10 @@ function EffectArt({ effect, name }: { effect: ShownEffect; name: string }) {
 			return (
 				<span className="cursor-effect-bubble cursor-effect-drum">
 					{author}
-					<span className="cursor-effect-drum-icon">🥁</span>
+					<ReactionArt
+						kind="drumroll"
+						className="reaction-art cursor-effect-drum-icon"
+					/>
 					{[..."두구두구"].map((letter, index) => (
 						<span
 							// biome-ignore lint/suspicious/noArrayIndexKey: The letters are fixed.
@@ -105,7 +110,10 @@ function EffectArt({ effect, name }: { effect: ShownEffect; name: string }) {
 		case "firework":
 			return (
 				<span className="cursor-effect-firework">
-					<span className="cursor-effect-emoji">🎉</span>
+					<ReactionArt
+						kind="firework"
+						className="reaction-art cursor-effect-art"
+					/>
 					{sparks.map(({ angle, distance }) => (
 						<i
 							key={angle}
@@ -116,8 +124,12 @@ function EffectArt({ effect, name }: { effect: ShownEffect; name: string }) {
 					))}
 				</span>
 			);
+		case "clap":
+			return (
+				<ReactionArt kind="clap" className="reaction-art cursor-effect-art" />
+			);
 		default:
-			return <span className="cursor-effect-emoji">{emoji[effect.kind]}</span>;
+			return <span className="cursor-effect-art">{retired[effect.kind]}</span>;
 	}
 }
 

@@ -204,4 +204,39 @@ describe("shared cursors", () => {
 		fireEvent.click(screen.getByRole("menu"));
 		expect(screen.getByRole("menu")).toBeTruthy();
 	});
+
+	it("goes to each side by arrow key and ignores letting go where the menu opened", () => {
+		render(show());
+		fireEvent.contextMenu(screen.getByTestId("host"), {
+			button: 2,
+			clientX: 200,
+			clientY: 150,
+		});
+		for (const [key, name] of [
+			["ArrowLeft", "박수"],
+			["ArrowUp", "한마디"],
+			["ArrowDown", "두구두구"],
+			["ArrowRight", "폭죽"],
+		]) {
+			fireEvent.keyDown(document.activeElement ?? document.body, { key });
+			expect(document.activeElement?.textContent).toBe(name);
+		}
+		const firework = screen.getByRole("menuitem", { name: "폭죽" });
+		function letGo(clientX: number) {
+			const event = new MouseEvent("pointerup", {
+				bubbles: true,
+				cancelable: true,
+				button: 2,
+				clientX,
+				clientY: 150,
+			});
+			act(() => {
+				firework.dispatchEvent(event);
+			});
+		}
+		letGo(203);
+		expect(effects()).toEqual([]);
+		letGo(240);
+		expect(effects()).toEqual(["firework"]);
+	});
 });

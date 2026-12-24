@@ -4,21 +4,35 @@
 	block-size: 0;
 	pointer-events: none;
 }
+.cursor-menu-spot {
+	position: fixed;
+	z-index: 1002;
+	inline-size: 8px;
+	block-size: 8px;
+	border: 2px solid var(--card);
+	border-radius: 50%;
+	background: var(--ink);
+	translate: -50% -50%;
+	pointer-events: none;
+}
+/* Only the buttons are drawn, so the game shows between them. */
 .cursor-menu.ui-dropdown-menu-content {
 	position: relative;
-	inline-size: 148px;
+	inline-size: 124px;
+	min-inline-size: 0;
 	max-inline-size: none;
-	block-size: 148px;
+	block-size: 124px;
 	max-block-size: none;
 	padding: 0;
 	border: 0;
 	border-radius: 50%;
-	background: color-mix(in srgb, var(--card) 97%, transparent);
+	background: none;
+	box-shadow: none;
 	overflow: visible;
 }
 .cursor-menu-item.ui-dropdown-menu-item {
-	--x: calc(cos(var(--angle)) * 49px);
-	--y: calc(sin(var(--angle)) * 49px);
+	--x: 0px;
+	--y: 0px;
 	position: absolute;
 	inset-block-start: calc(50% - 22px);
 	left: calc(50% - 22px);
@@ -26,25 +40,67 @@
 	inline-size: 44px;
 	block-size: 44px;
 	padding: 0;
+	border: 2px solid transparent;
 	border-radius: 50%;
+	background: var(--card);
+	box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 24%, transparent);
 	transform: translate(var(--x), var(--y));
 }
-.cursor-menu-icon {
-	font-size: 20px;
-	line-height: 1;
+.cursor-menu-item.ui-dropdown-menu-item[data-direction="top"] {
+	--y: -40px;
 }
-/* The middle of the ring names the highlighted reaction. */
+.cursor-menu-item.ui-dropdown-menu-item[data-direction="right"] {
+	--x: 40px;
+}
+.cursor-menu-item.ui-dropdown-menu-item[data-direction="bottom"] {
+	--y: 40px;
+}
+.cursor-menu-item.ui-dropdown-menu-item[data-direction="left"] {
+	--x: -40px;
+}
+.cursor-menu-item.ui-dropdown-menu-item[data-highlighted] {
+	z-index: 1;
+	border-color: var(--brand-orange);
+	background: var(--accent);
+	scale: 1.12;
+}
+.cursor-menu-item.ui-dropdown-menu-item > .reaction-art {
+	inline-size: 26px;
+	block-size: 26px;
+}
 .cursor-menu-label {
 	position: absolute;
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: var(--ink);
+	color: var(--card);
 	font-size: 12px;
 	font-weight: 600;
+	line-height: 1.5;
 	white-space: nowrap;
 	pointer-events: none;
 	opacity: 0;
-	transform: translate(calc(-1 * var(--x)), calc(-1 * var(--y)));
 }
-.cursor-menu-item[data-highlighted] .cursor-menu-label {
+.cursor-menu-item[data-direction="top"] > .cursor-menu-label {
+	inset-block-end: calc(100% + 4px);
+}
+.cursor-menu-item[data-direction="right"] > .cursor-menu-label {
+	left: calc(100% + 4px);
+}
+.cursor-menu-item[data-direction="bottom"] > .cursor-menu-label {
+	inset-block-start: calc(100% + 4px);
+}
+.cursor-menu-item[data-direction="left"] > .cursor-menu-label {
+	right: calc(100% + 4px);
+}
+.cursor-menu-item[data-highlighted] > .cursor-menu-label {
 	opacity: 1;
+}
+/* Nothing hovers on a touch screen, so every name shows from the start. */
+@media (pointer: coarse) {
+	.cursor-menu-label {
+		opacity: 1;
+	}
 }
 .cursor-say {
 	position: fixed;
@@ -80,13 +136,23 @@
 	}
 }
 @media (prefers-reduced-motion: no-preference) {
-	.cursor-menu.ui-dropdown-menu-content {
-		animation: cursor-menu-open 140ms ease-out;
+	.cursor-menu-item.ui-dropdown-menu-item {
+		transition: scale 120ms cubic-bezier(0.16, 1, 0.3, 1);
+		animation: cursor-menu-pop 180ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+	}
+	.cursor-menu-item.ui-dropdown-menu-item:nth-child(2) {
+		animation-delay: 20ms;
+	}
+	.cursor-menu-item.ui-dropdown-menu-item:nth-child(3) {
+		animation-delay: 40ms;
+	}
+	.cursor-menu-item.ui-dropdown-menu-item:nth-child(4) {
+		animation-delay: 60ms;
 	}
 }
-@keyframes cursor-menu-open {
+@keyframes cursor-menu-pop {
 	from {
 		opacity: 0;
-		scale: 0.7;
+		transform: translate(0, 0) scale(0.4);
 	}
 }
