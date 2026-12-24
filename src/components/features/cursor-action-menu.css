@@ -1,0 +1,92 @@
+.cursor-menu-anchor {
+	position: fixed;
+	inline-size: 0;
+	block-size: 0;
+	pointer-events: none;
+}
+.cursor-menu.ui-dropdown-menu-content {
+	position: relative;
+	inline-size: 148px;
+	max-inline-size: none;
+	block-size: 148px;
+	max-block-size: none;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--card) 97%, transparent);
+	overflow: visible;
+}
+.cursor-menu-item.ui-dropdown-menu-item {
+	--x: calc(cos(var(--angle)) * 49px);
+	--y: calc(sin(var(--angle)) * 49px);
+	position: absolute;
+	inset-block-start: calc(50% - 22px);
+	left: calc(50% - 22px);
+	justify-content: center;
+	inline-size: 44px;
+	block-size: 44px;
+	padding: 0;
+	border-radius: 50%;
+	transform: translate(var(--x), var(--y));
+}
+.cursor-menu-icon {
+	font-size: 20px;
+	line-height: 1;
+}
+/* The middle of the ring names the highlighted reaction. */
+.cursor-menu-label {
+	position: absolute;
+	font-size: 12px;
+	font-weight: 600;
+	white-space: nowrap;
+	pointer-events: none;
+	opacity: 0;
+	transform: translate(calc(-1 * var(--x)), calc(-1 * var(--y)));
+}
+.cursor-menu-item[data-highlighted] .cursor-menu-label {
+	opacity: 1;
+}
+.cursor-say {
+	position: fixed;
+	z-index: 1002;
+	display: flex;
+	gap: 4px;
+	inline-size: 256px;
+	padding: 6px;
+	border-radius: var(--control-radius);
+	background: var(--card);
+	box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 16%, transparent);
+	translate: -50% -50%;
+}
+.cursor-say .ui-input {
+	flex: 1;
+	min-inline-size: 0;
+	block-size: 44px;
+	/* Smaller text makes iOS zoom the page on focus. */
+	font-size: 16px;
+}
+.cursor-say .cursor-say-send {
+	flex: none;
+	inline-size: 44px;
+	block-size: 44px;
+}
+/* A long touch opens the reaction menu instead of selecting the board. */
+@media (pointer: coarse) {
+	.room-draw-panel:has(> .shared-cursors)
+		:is(.picnic-wheel, .slot-cabinet, .pinball-body) {
+		-webkit-touch-callout: none;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.cursor-menu.ui-dropdown-menu-content {
+		animation: cursor-menu-open 140ms ease-out;
+	}
+}
+@keyframes cursor-menu-open {
+	from {
+		opacity: 0;
+		scale: 0.7;
+	}
+}

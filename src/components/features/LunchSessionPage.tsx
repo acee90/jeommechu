@@ -911,6 +911,7 @@ export default function LunchSessionPage({
 													busy={busy}
 													room={room}
 													view={viewMode}
+													onInteract={keepChatFocus}
 												/>
 											)}
 											<output className="sr-only" aria-live="polite">

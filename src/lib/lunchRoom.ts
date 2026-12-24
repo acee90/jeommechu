@@ -325,8 +325,8 @@ export type ClientMessage =
 	| { type: "activity" }
 	| { type: "room-close"; id: string }
 	| ({ type: "cursor" } & RoomCursor)
-	/** Cursors go only to connections that asked for them. */
-	| { type: "cursor-watch"; enabled: boolean }
+	/** Cursors go only to connections that asked for them. Tabs from before reactions never ask for effects. */
+	| { type: "cursor-watch"; enabled: boolean; effects?: true }
 	/** Omitting participantId changes access for everyone in the room. */
 	| {
 			type: "draw-access";
@@ -841,7 +841,11 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
 		}
 		case "cursor-watch":
 			return typeof value.enabled === "boolean"
-				? { type: "cursor-watch", enabled: value.enabled }
+				? {
+						type: "cursor-watch",
+						enabled: value.enabled,
+						...(value.effects === true ? { effects: true as const } : {}),
+					}
 				: null;
 		case "draw-access":
 			return isId(value.id) &&

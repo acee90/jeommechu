@@ -1,5 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react";
+import {
+	act,
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import SharedCursors from "../src/components/features/SharedCursors";
 import type { RoomSnapshot } from "../src/lib/lunchRoom";
@@ -13,7 +19,7 @@ let listen: (id: string, cursor: RoomCursor) => void;
 const stop = vi.fn();
 const sendCursor = vi.fn();
 
-function show(people = participants) {
+function show(people = participants, busy = false) {
 	const room = {
 		snapshot: { participants: people } as RoomSnapshot,
 		self: { id: "me", isHost: true },
@@ -27,7 +33,7 @@ function show(people = participants) {
 	return (
 		<section data-testid="host">
 			<div className="slot-cabinet" />
-			<SharedCursors room={room} view="slot-v1" />
+			<SharedCursors room={room} view="slot-v1" busy={busy} />
 		</section>
 	);
 }
@@ -42,6 +48,7 @@ function pointer(type: string, x: number, y: number, pointerType = "mouse") {
 beforeEach(() => {
 	vi.useFakeTimers();
 	vi.clearAllMocks();
+	vi.stubGlobal("matchMedia", () => ({ matches: false }));
 	// The machine sits in a panel with 50px on the left and 150px on the right.
 	vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
 		function (this: HTMLElement) {
@@ -55,6 +62,7 @@ afterEach(() => {
 	cleanup();
 	vi.useRealTimers();
 	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
 });
 
 describe("shared cursors", () => {
@@ -125,5 +133,75 @@ describe("shared cursors", () => {
 		expect(name()).toBeNull();
 		view.unmount();
 		expect(stop).toHaveBeenCalledOnce();
+	});
+
+	const effects = () =>
+		[...document.querySelectorAll<HTMLElement>(".cursor-effect")].map(
+			({ dataset }) => dataset.kind,
+		);
+
+	it("leaves a message from the right-click menu for five seconds", () => {
+		render(show());
+		fireEvent.contextMenu(screen.getByTestId("host"), {
+			button: 2,
+			clientX: 200,
+			clientY: 150,
+		});
+		fireEvent.click(screen.getByRole("menuitem", { name: "한마디" }));
+		const input = screen.getByRole("textbox", { name: "한마디" });
+		fireEvent.change(input, { target: { value: "국밥 가자" } });
+		fireEvent.submit(input);
+		expect(sendCursor).toHaveBeenCalledWith({
+			kind: "say",
+			x: 0.5,
+			y: 0.5,
+			text: "국밥 가자",
+		});
+		expect(effects()).toEqual(["say"]);
+		act(() => vi.advanceTimersByTime(4900));
+		expect(effects()).toEqual(["say"]);
+		act(() => vi.advanceTimersByTime(100));
+		expect(effects()).toEqual([]);
+	});
+
+	it("keeps a drumroll until the draw ends", () => {
+		const view = render(show(participants, true));
+		act(() => listen("minji", { kind: "drumroll", x: 0.5, y: 0.5 }));
+		act(() => vi.advanceTimersByTime(10_000));
+		expect(effects()).toEqual(["drumroll"]);
+		view.rerender(show(participants, false));
+		expect(effects()).toEqual([]);
+		act(() => listen("minji", { kind: "drumroll", x: 0.5, y: 0.5 }));
+		act(() => vi.advanceTimersByTime(3000));
+		expect(effects()).toEqual([]);
+	});
+
+	it("opens on a long touch of the board, not on a scroll", () => {
+		render(show());
+		const board = document.querySelector(".slot-cabinet") as HTMLElement;
+		function touch(type: string, y: number) {
+			const event = new MouseEvent(type, {
+				bubbles: true,
+				clientX: 200,
+				clientY: y,
+			});
+			Object.assign(event, {
+				pointerType: "touch",
+				pointerId: 1,
+				isPrimary: true,
+			});
+			act(() => {
+				board.dispatchEvent(event);
+			});
+		}
+		touch("pointerdown", 150);
+		touch("pointermove", 180);
+		act(() => vi.advanceTimersByTime(600));
+		expect(screen.queryByRole("menu")).toBeNull();
+		touch("pointerdown", 150);
+		act(() => vi.advanceTimersByTime(600));
+		touch("pointerup", 150);
+		fireEvent.click(screen.getByRole("menu"));
+		expect(screen.getByRole("menu")).toBeTruthy();
 	});
 });

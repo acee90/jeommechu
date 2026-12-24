@@ -11,6 +11,17 @@ type Axis = {
 };
 export type CursorArea = { x: Axis; y: Axis };
 
+export const boardSelectors: Record<DrawView, string> = {
+	wheel: ".picnic-wheel",
+	"slot-v1": ".slot-cabinet",
+	pinball: ".pinball-body",
+};
+
+/** The part of the page that shares pointers, given where the layer sits. */
+export function findCursorPanel(parent: HTMLElement) {
+	return parent.closest<HTMLElement>(".room-lifecycle-panel") ?? parent;
+}
+
 /** Tall enough for every course viewport. */
 const courseAspect = 2;
 
@@ -59,13 +70,7 @@ export function findCursorArea(
 			};
 		}
 	}
-	const board = panel.querySelector(
-		{
-			wheel: ".picnic-wheel",
-			"slot-v1": ".slot-cabinet",
-			pinball: ".pinball-body",
-		}[view],
-	);
+	const board = panel.querySelector(boardSelectors[view]);
 	if (!board) return null;
 	const inner = board.getBoundingClientRect();
 	if (!inner.width || !inner.height) return null;
@@ -73,6 +78,20 @@ export function findCursorArea(
 		x: axis(outer.left, outer.right, inner.left, inner.width, inner.right),
 		y: axis(outer.top, outer.bottom, inner.top, inner.height, inner.bottom),
 	};
+}
+
+/** Null outside the panel or while no board is shown. */
+export function locateCursor(
+	panel: Element,
+	view: DrawView,
+	{ clientX, clientY }: { clientX: number; clientY: number },
+): { x: number; y: number } | null {
+	const area = findCursorArea(panel, view);
+	if (!area) return null;
+	const origin = panel.getBoundingClientRect();
+	const x = toFraction(area.x, clientX - origin.left);
+	const y = toFraction(area.y, clientY - origin.top);
+	return x === null || y === null ? null : { x, y };
 }
 
 /** Null outside the panel. */

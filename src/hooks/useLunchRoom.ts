@@ -1456,7 +1456,7 @@ export function useLunchRoom(
 	}
 	function watchCursors(listener: CursorListener) {
 		cursorListenerRef.current = listener;
-		sendQuietly({ type: "cursor-watch", enabled: true });
+		sendQuietly({ type: "cursor-watch", enabled: true, effects: true });
 		return () => {
 			if (cursorListenerRef.current !== listener) return;
 			cursorListenerRef.current = null;
