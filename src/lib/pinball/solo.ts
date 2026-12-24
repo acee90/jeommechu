@@ -10,10 +10,18 @@ export async function runSoloPinball(
 	count: number,
 	publish: (frame: PinballFrame) => void,
 	shouldFinish: () => boolean,
+	pace: () => number,
 ) {
 	engine ??= makeBox2D({ locateFile: () => wasmUrl }).catch((error) => {
 		engine = undefined;
 		throw error;
 	});
-	return simulatePinball(await engine, round, count, publish, shouldFinish);
+	return simulatePinball(
+		await engine,
+		round,
+		count,
+		publish,
+		shouldFinish,
+		pace,
+	);
 }

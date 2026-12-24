@@ -61,7 +61,7 @@ type LocalChatRequest = {
 };
 const maxLocalChatMessages = 20;
 type RoomError = {
-	kind: "network" | "action" | "protocol" | "terminal" | "entry";
+	kind: "network" | "action" | "protocol" | "terminal" | "entry" | "draw";
 	message: string;
 };
 type CursorListener = (participantId: string, cursor: RoomCursor) => void;
@@ -100,6 +100,7 @@ type MutationMessage = Extract<
 	}
 >;
 
+const drawFailureCodes = new Set(["DRAW_FAILED", "DRAW_INTERRUPTED"]);
 const terminalCodes = new Set([
 	"ROOM_NOT_FOUND",
 	"ROOM_EXPIRED",
@@ -533,6 +534,9 @@ export function useLunchRoom(
 			}
 			if (message.type === "snapshot" && message.snapshot.status !== "fetching")
 				pinballFrames.current.length = 0;
+			// The next draw, whoever starts it, replaces the failed one.
+			if (message.type === "snapshot" && message.snapshot.status !== "waiting")
+				setErrorState((error) => (error?.kind === "draw" ? null : error));
 			if (message.type === "error") {
 				if (terminalCodes.has(message.code)) {
 					stop(message.message);
@@ -613,7 +617,10 @@ export function useLunchRoom(
 					setCandidatesPending(false);
 				}
 				if (!lostStartRace)
-					setErrorState({ kind: "action", message: message.message });
+					setErrorState({
+						kind: drawFailureCodes.has(message.code) ? "draw" : "action",
+						message: message.message,
+					});
 				return;
 			}
 			if (message.type === "ack") {
@@ -1603,6 +1610,7 @@ export function useLunchRoom(
 		connection,
 		nickname,
 		error: currentScope ? (errorState?.message ?? "") : "",
+		drawFailed: currentScope && errorState?.kind === "draw",
 		startPending,
 		finishPinballPending,
 		nextPending,
@@ -1615,6 +1623,8 @@ export function useLunchRoom(
 		sendChat,
 		startDraw,
 		finishPinball,
+		// Everyone watches a room race together, so nobody can speed it up.
+		fastForwardPinball: undefined as ((fast: boolean) => void) | undefined,
 		setDriveHeld,
 		nextRound,
 		updateCandidates,

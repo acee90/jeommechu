@@ -216,9 +216,16 @@ describe("shared solo game screen", () => {
 		await act(async () =>
 			fireEvent.click(screen.getByRole("button", { name: "슬롯 돌리기" })),
 		);
-		expect(screen.getByRole("alert").textContent).toContain("다시 시도");
+		const alert = screen.getByRole("alert");
+		expect(alert.textContent).toContain("추첨이 중간에 멈췄어요");
 		expect(localStorage.getItem(soloHistoryKey)).toBeNull();
-		await draw();
+		await act(async () =>
+			fireEvent.click(
+				within(alert).getByRole("button", { name: "다시 돌리기" }),
+			),
+		);
+		expect(alert.textContent).toBe("");
+		await act(async () => vi.advanceTimersByTime(15000));
 		expect(screen.getByRole("heading", { name: "한식당" })).toBeTruthy();
 	});
 	it("edits and finalizes candidates without recommendation intake or room member presets", async () => {

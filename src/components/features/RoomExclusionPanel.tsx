@@ -467,8 +467,8 @@ export default function RoomExclusionPanel({
 											제외 목록을 초기화할까요?
 										</AlertDialogTitle>
 										<AlertDialogDescription>
-											당첨 제외 내역만 비웁니다. 후보 원본, 직접 제외, 당첨
-											내역과 현재 결과는 유지됩니다.
+											당첨 제외 내역만 비웁니다. 후보 목록과 필터, 당첨 내역과
+											현재 결과는 유지됩니다.
 										</AlertDialogDescription>
 										<AlertDialogFooter>
 											<AlertDialogCancel>취소</AlertDialogCancel>

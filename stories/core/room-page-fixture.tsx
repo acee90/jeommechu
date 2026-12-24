@@ -405,6 +405,8 @@ export function RoomPageFixtureProvider({
 		pinballFrames: { current: [] },
 		finishPinballPending: false,
 		finishPinball: () => false,
+		fastForwardPinball: undefined,
+		drawFailed: false,
 		...frame,
 		snapshot: options.entryLoading
 			? null

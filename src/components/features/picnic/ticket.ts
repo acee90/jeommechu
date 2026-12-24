@@ -48,15 +48,16 @@ export function drawTicket(
 		maxWidth: w - stub - 24,
 		maxHeight: h * 0.35,
 	});
-	lettering(
-		card,
-		result.category,
-		cx,
-		b - 26,
-		Math.min(14.5, h * 0.107),
-		picnic.ink,
-		{ maxWidth: w - stub - 28 },
-	);
+	if (result.category)
+		lettering(
+			card,
+			result.category,
+			cx,
+			b - 26,
+			Math.min(14.5, h * 0.107),
+			picnic.ink,
+			{ maxWidth: w - stub - 28 },
+		);
 	const stubX = (divide + r) / 2;
 	lettering(
 		card,

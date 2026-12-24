@@ -78,6 +78,8 @@ export default function RoomChatMessages({
 					key={entry.id}
 					messageId={entry.id}
 					className="room-chat-system"
+					// The board already announces draws; hearing them again is noise.
+					aria-live={entry.event?.startsWith("draw-") ? "off" : undefined}
 					role="listitem"
 				>
 					<p>{entry.text}</p>

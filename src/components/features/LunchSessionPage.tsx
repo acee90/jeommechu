@@ -14,6 +14,7 @@ import RoomGameStage from "@/components/features/RoomGameStage";
 import RoomHeader from "@/components/features/RoomHeader";
 import RoomLifecyclePanel from "@/components/features/RoomLifecyclePanel";
 import SiteHeader from "@/components/layout/SiteHeader";
+import { Button } from "@/components/ui/button";
 import { useDrawSound } from "@/hooks/useDrawPresentation";
 import type { useLunchRoom } from "@/hooks/useLunchRoom";
 import { useRoomTimeline } from "@/hooks/useRoomTimeline";
@@ -545,6 +546,16 @@ export default function LunchSessionPage({
 		room.setDriveHeld(id, held, updated.sequence);
 		return true;
 	}
+	function retryDraw() {
+		const begin = (options: RoomDrawStartOptions) =>
+			start({
+				expectedRevision: snapshot?.revision ?? snapshot?.listVersion,
+				...options,
+			});
+		if (viewMode === "pinball") begin({});
+		// One tap of the spin button: press, then let go.
+		else if (beginDrive(begin)) changeDrive(false);
+	}
 	function redraw(options?: RoomDrawStartOptions) {
 		if (!displayedDraw || !snapshot) return false;
 		return start({
@@ -689,6 +700,15 @@ export default function LunchSessionPage({
 							className={room.error ? "room-error" : "room-empty-error"}
 						>
 							{room.error}
+							{room.drawFailed &&
+								!canStart &&
+								!canSpin &&
+								" 방장이나 돌리기 권한이 있는 사람이 다시 시작할 수 있어요."}
+							{room.drawFailed && canStart && (
+								<Button size="touch" onClick={retryDraw}>
+									{viewMode === "pinball" ? "다시 경주하기" : "다시 돌리기"}
+								</Button>
+							)}
 						</p>
 						<output className={sound.error ? "room-error" : "sr-only"}>
 							{sound.error}
@@ -754,7 +774,7 @@ export default function LunchSessionPage({
 										drawButtonRef.current?.focus({ preventScroll: true })
 									}
 								>
-									{(requestStart, exclusion, gameCandidates) => (
+									{(requestStart, exclusion) => (
 										<section
 											id={`${id}-draw-panel`}
 											className="room-draw-panel"
@@ -765,7 +785,6 @@ export default function LunchSessionPage({
 												{viewLabel}
 											</h2>
 											<RoomGameStage
-												gameCandidates={gameCandidates}
 												pinballFrames={room.pinballFrames}
 												pinballNumbers={places.map((place, index) => {
 													const roomIndex = snapshot?.candidates.findIndex(
@@ -779,6 +798,7 @@ export default function LunchSessionPage({
 												})}
 												onFinishPinball={room.finishPinball}
 												finishPinballPending={room.finishPinballPending}
+												onFastForwardPinball={room.fastForwardPinball}
 												viewMode={viewMode}
 												activeDraw={displayedDraw}
 												drive={drive}
@@ -888,6 +908,7 @@ export default function LunchSessionPage({
 											{!solo && showCursors && (
 												<SharedCursors
 													key={viewMode}
+													busy={busy}
 													room={room}
 													view={viewMode}
 												/>

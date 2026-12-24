@@ -2,6 +2,7 @@ import { createClientOnlyFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	canStartRoomDraw,
+	drawFailedMessage,
 	parseClientMessage,
 	type RoomSnapshot,
 } from "@/lib/lunchRoom";
@@ -60,6 +61,7 @@ export function useSoloLunch(
 	const attempt = useRef(0);
 	const pinballFrames = useRef<PinballFrame[]>([]);
 	const finishRequested = useRef(false);
+	const fastForward = useRef(false);
 	const [finishPinballPending, setFinishPinballPending] = useState(false);
 	const pendingDrive = useRef<(RoomDriveIntent & { id: string }) | null>(null);
 	const initialDrive = useRef(
@@ -298,6 +300,7 @@ export function useSoloLunch(
 		pendingDrive.current = drive;
 		pinballFrames.current.length = 0;
 		finishRequested.current = false;
+		fastForward.current = false;
 		setFinishPinballPending(false);
 		const fetching = { ...state };
 		beginRoomDraw(fetching);
@@ -318,6 +321,7 @@ export function useSoloLunch(
 							if (frames.length > 40) frames.shift();
 						},
 						() => finishRequested.current,
+						() => (fastForward.current ? 3 : 1),
 					);
 					if (!active()) return;
 					const next = structuredClone(current.current);
@@ -358,7 +362,7 @@ export function useSoloLunch(
 					status: "waiting",
 					revision: revision() + 1,
 				});
-				setError("추첨 결과를 가져오지 못했습니다. 다시 시도해 주세요.");
+				setError(drawFailedMessage);
 			}
 		})();
 		return true;
@@ -406,6 +410,7 @@ export function useSoloLunch(
 		connection: snapshot.status === "closed" ? "closed" : "connected",
 		nickname: self.name,
 		error,
+		drawFailed: error === drawFailedMessage,
 		startPending: snapshot.status === "fetching",
 		finishPinballPending,
 		nextPending: false,
@@ -416,6 +421,9 @@ export function useSoloLunch(
 		serverNow: Date.now,
 		startDraw,
 		finishPinball,
+		fastForwardPinball: (fast) => {
+			fastForward.current = fast;
+		},
 		setDriveHeld,
 		nextRound,
 		vote,

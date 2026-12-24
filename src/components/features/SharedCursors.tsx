@@ -37,9 +37,12 @@ function findPanel(parent: HTMLElement) {
 export default function SharedCursors({
 	room,
 	view,
+	busy = false,
 }: {
 	room: Room;
 	view: DrawView;
+	/** During a draw, resting pointers clear off the board sooner. */
+	busy?: boolean;
 }) {
 	const layer = useRef<HTMLDivElement>(null);
 	const [cursors, setCursors] = useState<Record<string, Shown>>({});
@@ -86,6 +89,12 @@ export default function SharedCursors({
 		return () => observer.disconnect();
 	}, [measure]);
 
+	const busyRef = useRef(busy);
+	useEffect(() => {
+		busyRef.current = busy;
+		if (busy) setCursors({});
+	}, [busy]);
+
 	useEffect(() => {
 		if (!connected) return;
 		const timers = new Map<string, ReturnType<typeof setTimeout>>();
@@ -104,7 +113,7 @@ export default function SharedCursors({
 				id,
 				setTimeout(
 					() => remove(id),
-					cursor.kind === "touch" ? touchMs : idleMs,
+					cursor.kind === "touch" || busyRef.current ? touchMs : idleMs,
 				),
 			);
 			setCursors((current) => ({

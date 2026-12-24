@@ -14,13 +14,18 @@ export async function simulatePinball(
 	count: number,
 	publish: (f: PinballFrame) => void,
 	shouldFinish?: () => boolean,
+	/** Race seconds per real second; the 12-tick step below caps it near 4. */
+	pace?: () => number,
 ) {
 	const words = crypto.getRandomValues(new Uint32Array(count * 2));
 	let index = 0;
 	const assignedAt = Date.now();
 	const race = createWorld(engine, count, () => words[index++] / 2 ** 32);
 	try {
-		const start = assignedAt + 500;
+		const startedAt = assignedAt + 500;
+		// Viewers read the race clock from here, so moving it back speeds them up too.
+		let start = startedAt;
+		let loopAt = Date.now();
 		let tick = 0;
 		let standings: number[] = [],
 			standingsTick = -30,
@@ -48,6 +53,9 @@ export async function simulatePinball(
 		publish(frame());
 		while (tick < 9000) {
 			await new Promise((resolve) => setTimeout(resolve, 50));
+			const now = Date.now();
+			if (now > startedAt) start -= (now - loopAt) * ((pace?.() ?? 1) - 1);
+			loopAt = now;
 			const earlyBeforeStep = finished > 0 && Boolean(shouldFinish?.());
 			const target = Math.min(
 				tick + 12,
@@ -88,7 +96,7 @@ export async function simulatePinball(
 				);
 				return {
 					assignedAt,
-					startedAt: start,
+					startedAt,
 					finishedAt,
 					ranking: done
 						? state.finishes.map((entry) => entry.id - 1)

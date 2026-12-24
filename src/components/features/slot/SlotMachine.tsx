@@ -140,7 +140,7 @@ export default function SlotMachine({
 				<div className="slot-plaque">
 					<span className="slot-rule" aria-hidden="true" />
 					<span className="slot-plaque-label">
-						{done ? "당첨" : "슬롯머신"}
+						{done ? "당첨" : "무엇이 나올까요?"}
 					</span>
 					<span className="slot-rule" aria-hidden="true" />
 				</div>
@@ -190,6 +190,7 @@ export default function SlotMachine({
 														{landing ? (
 															<h3
 																className="slot-name"
+																data-short={place.name.length <= 8 || undefined}
 																tabIndex={-1}
 																ref={done ? titleRef : undefined}
 																id={titleId}

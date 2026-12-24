@@ -249,60 +249,71 @@ export default function RoomSettingsDialog({
 							{error || room.error}
 						</p>
 					)}
-					<DialogFooter>
-						<AlertDialog
-							open={confirmClose}
-							onOpenChange={(next) => {
-								if (!savingRef.current) {
-									setConfirmClose(next);
-									setError("");
-								}
-							}}
-						>
-							{isHost && (
-								<AlertDialogTrigger asChild>
-									<Button
-										variant="destructive"
-										className="sm:me-auto"
-										disabled={!editable}
-									>
-										<LogOut aria-hidden="true" />
-										{solo ? "추첨 종료" : "방 종료"}
-									</Button>
-								</AlertDialogTrigger>
-							)}
-							<AlertDialogContent>
-								<AlertDialogHeader>
-									<AlertDialogTitle>
-										{solo ? "혼자 추첨을 종료할까요?" : "방을 종료할까요?"}
-									</AlertDialogTitle>
-									<AlertDialogDescription>
-										{solo
-											? "현재 혼자 추첨을 종료합니다. 저장하지 않은 변경은 사라집니다. 추첨 기록은 원래 만료 시각까지 확인하고 저장할 수 있어요."
-											: "모든 참가자의 이용이 종료되며 이 링크로 다시 입장할 수 없습니다. 저장하지 않은 변경은 사라집니다. 추첨 기록은 원래 만료 시각까지 확인하고 저장할 수 있어요."}
-									</AlertDialogDescription>
-								</AlertDialogHeader>
-								{error && (
-									<p role="alert" className="room-error">
-										{error}
-									</p>
+					{isHost && (
+						<section className="room-close-section">
+							<p>
+								{solo
+									? "추첨을 끝내고 기록만 남겨요."
+									: "모든 참가자가 나가고 이 링크로 다시 들어올 수 없어요."}
+							</p>
+							<AlertDialog
+								open={confirmClose}
+								onOpenChange={(next) => {
+									if (!savingRef.current) {
+										setConfirmClose(next);
+										setError("");
+									}
+								}}
+							>
+								{isHost && (
+									<AlertDialogTrigger asChild>
+										<Button
+											variant="outline"
+											className="room-close-button"
+											disabled={!editable}
+										>
+											<LogOut aria-hidden="true" />
+											{solo ? "추첨 종료" : "방 종료"}
+										</Button>
+									</AlertDialogTrigger>
 								)}
-								<AlertDialogFooter>
-									<AlertDialogCancel disabled={closing}>취소</AlertDialogCancel>
-									<AlertDialogAction
-										data-variant="destructive"
-										className="ui-button-destructive"
-										disabled={!editable}
-										onClick={(event) => {
-											event.preventDefault();
-											void closeRoom();
-										}}
-									>
-										{closing ? "종료 중…" : solo ? "추첨 종료" : "방 종료"}
-									</AlertDialogAction>
-								</AlertDialogFooter>
-							</AlertDialogContent>
-						</AlertDialog>
+								<AlertDialogContent>
+									<AlertDialogHeader>
+										<AlertDialogTitle>
+											{solo ? "혼자 추첨을 종료할까요?" : "방을 종료할까요?"}
+										</AlertDialogTitle>
+										<AlertDialogDescription>
+											{solo
+												? "현재 혼자 추첨을 종료합니다. 저장하지 않은 변경은 사라집니다. 추첨 기록은 원래 만료 시각까지 확인하고 저장할 수 있어요."
+												: "모든 참가자의 이용이 종료되며 이 링크로 다시 입장할 수 없습니다. 저장하지 않은 변경은 사라집니다. 추첨 기록은 원래 만료 시각까지 확인하고 저장할 수 있어요."}
+										</AlertDialogDescription>
+									</AlertDialogHeader>
+									{error && (
+										<p role="alert" className="room-error">
+											{error}
+										</p>
+									)}
+									<AlertDialogFooter>
+										<AlertDialogCancel disabled={closing}>
+											취소
+										</AlertDialogCancel>
+										<AlertDialogAction
+											data-variant="destructive"
+											className="ui-button-destructive"
+											disabled={!editable}
+											onClick={(event) => {
+												event.preventDefault();
+												void closeRoom();
+											}}
+										>
+											{closing ? "종료 중…" : solo ? "추첨 종료" : "방 종료"}
+										</AlertDialogAction>
+									</AlertDialogFooter>
+								</AlertDialogContent>
+							</AlertDialog>
+						</section>
+					)}
+					<DialogFooter>
 						<Button
 							variant="outline"
 							disabled={saving || closing}

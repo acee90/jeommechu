@@ -138,9 +138,9 @@ export default function Course({
 							fillOpacity=".35"
 						/>
 						<text
-							y=".18"
+							y=".2"
 							textAnchor="middle"
-							fontSize={label >= 100 ? ".42" : ".54"}
+							fontSize={label >= 100 ? ".44" : label >= 10 ? ".58" : ".64"}
 							fontWeight="800"
 							fill="var(--ink, #252219)"
 						>

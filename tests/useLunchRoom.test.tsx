@@ -121,6 +121,27 @@ function feedbackDraw(): RoomDraw {
 }
 
 describe("irreversible current-result feedback", () => {
+	it("marks a failed draw until the next one starts", () => {
+		const { result } = renderHook(() => useLunchRoom(roomId));
+		joined(false);
+		receive({ type: "error", code: "DRAW_FAILED", message: "멈췄어요" });
+		expect(result.current).toMatchObject({
+			error: "멈췄어요",
+			drawFailed: true,
+		});
+		const update = (current: RoomSnapshot) =>
+			receive({
+				type: "snapshot",
+				snapshot: current,
+				self: { id: "guest-client", isHost: false },
+				serverTime: Date.now(),
+			});
+		update(snapshot({ listVersion: 2, revision: 2 }));
+		expect(result.current.drawFailed).toBe(true);
+		update(snapshot({ listVersion: 2, revision: 3, status: "fetching" }));
+		expect(result.current).toMatchObject({ error: "", drawFailed: false });
+	});
+
 	it("acknowledges host closure and stops reconnection on the terminal snapshot", async () => {
 		const { result } = renderHook(() => useLunchRoom(roomId));
 		joined();

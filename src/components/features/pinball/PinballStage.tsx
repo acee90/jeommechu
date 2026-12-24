@@ -1,4 +1,10 @@
-import { ChevronDown, ListOrdered, LoaderCircle, Trophy } from "lucide-react";
+import {
+	ChevronDown,
+	FastForward,
+	ListOrdered,
+	LoaderCircle,
+	Trophy,
+} from "lucide-react";
 import {
 	memo,
 	type ReactNode,
@@ -49,6 +55,7 @@ type Props = {
 	start: () => void;
 	onFinish?: (round: string) => boolean;
 	finishing?: boolean;
+	onFastForward?: (fast: boolean) => void;
 	buttonRef?: RefObject<HTMLButtonElement | null>;
 	titleRef?: RefObject<HTMLHeadingElement | null>;
 	actions: ReactNode;
@@ -70,6 +77,7 @@ export default function PinballStage({
 	start,
 	onFinish,
 	finishing = false,
+	onFastForward,
 	buttonRef,
 	titleRef,
 	actions,
@@ -91,6 +99,10 @@ export default function PinballStage({
 	const rankingList = useRef<HTMLOListElement>(null);
 	const body = useRef<HTMLDivElement>(null);
 	const startedHere = useRef(false);
+	const [fast, setFast] = useState(false);
+	useEffect(() => {
+		if (!running) setFast(false);
+	}, [running]);
 	useLayoutEffect(() => {
 		const element = body.current;
 		if (!element) return;
@@ -482,6 +494,25 @@ export default function PinballStage({
 					</section>
 				)}
 			</div>
+			{running && !canEarlyFinish && (
+				<div className="pinball-start pinball-early-finish">
+					<p className="pinball-note">첫 골인까지 보통 30초쯤 걸려요.</p>
+					{onFastForward && (
+						<Button
+							size="touch"
+							variant="secondary"
+							aria-pressed={fast}
+							onClick={() => {
+								onFastForward(!fast);
+								setFast(!fast);
+							}}
+						>
+							<FastForward aria-hidden="true" size={18} />
+							빨리 감기
+						</Button>
+					)}
+				</div>
+			)}
 			{canEarlyFinish && live && (
 				<div className="pinball-start pinball-early-finish">
 					<p className="pinball-note">

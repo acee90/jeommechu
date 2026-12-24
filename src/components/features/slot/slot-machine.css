@@ -42,6 +42,8 @@
 	inset: 0;
 	inline-size: 100%;
 	block-size: 100%;
+	/* Clip painted overlays to the card: square under the heading, round below. */
+	border-radius: 0 0 var(--panel-radius) var(--panel-radius);
 	visibility: hidden;
 	pointer-events: none;
 }
@@ -164,6 +166,15 @@
 	word-break: keep-all;
 	overflow-wrap: anywhere;
 }
+/* The result reads as one name, with its neighbours stepping back. */
+.slot-machine[data-phase="done"] .slot-row[aria-hidden] > * {
+	color: #766c64;
+	font-weight: 500;
+}
+.slot-machine[data-phase="done"] h3.slot-name[data-short] {
+	font-size: clamp(1.375rem, 6.4cqi, 2.375rem);
+	font-weight: 800;
+}
 .slot-payline {
 	position: absolute;
 	inset: 0;
@@ -239,17 +250,15 @@
 	position: relative;
 	padding-block-start: 18px;
 }
-.slot-countdown {
-	position: relative;
-}
 .slot-countdown .room-motion-note {
-	position: absolute;
-	inset-inline: 0;
+	margin: 8px 0 0;
+	text-align: center;
 }
 .slot-reveal .picnic-details {
 	width: 100%;
 }
-.slot-machine[data-voting] .picnic-details {
+/* Before a draw nothing needs this space; from the press on, keep the sheet still. */
+.slot-machine[data-voting]:not([data-phase="idle"]) .picnic-details {
 	min-block-size: calc(
 		var(--picnic-vote-sheet-height) +
 		var(--picnic-bottom-padding)
