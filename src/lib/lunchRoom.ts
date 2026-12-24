@@ -162,6 +162,12 @@ export interface RoomCandidateChange {
 	summary: string;
 }
 
+/** Who may spin besides the host. Individual grants survive the everyone switch. */
+export interface RoomDrawAccess {
+	everyone: boolean;
+	ids: string[];
+}
+
 export interface RoomSnapshot {
 	viewMode?: DrawView;
 	roomId: string;
@@ -198,6 +204,21 @@ export interface RoomSnapshot {
 	/** Counts successful draws; resetting the exclusion ledger does not reset it. */
 	drawCount?: number;
 	drawCountIsExact?: boolean;
+	drawAccess?: RoomDrawAccess;
+	/** Participant who started the latest draw; only they can speed it up. */
+	driverId?: string;
+}
+
+export function canDrawInRoom(
+	snapshot: Pick<RoomSnapshot, "drawAccess"> | null | undefined,
+	participant: Pick<RoomParticipant, "id" | "isHost"> | null | undefined,
+): boolean {
+	return Boolean(
+		participant &&
+			(participant.isHost ||
+				snapshot?.drawAccess?.everyone ||
+				snapshot?.drawAccess?.ids.includes(participant.id)),
+	);
 }
 
 export function getRoomPhase(snapshot: RoomSnapshot): RoomSnapshot["status"] {
@@ -298,6 +319,13 @@ export type ClientMessage =
 	  }
 	| { type: "activity" }
 	| { type: "room-close"; id: string }
+	/** Omitting participantId changes access for everyone in the room. */
+	| {
+			type: "draw-access";
+			id: string;
+			participantId?: string;
+			allowed: boolean;
+	  }
 	| { type: "chat"; id: string; text: string; diagnosticId?: string }
 	| ({ type: "start"; id: string } & RoomDrawStartOptions)
 	| { type: "finish-pinball"; id: string; round: string }
@@ -798,6 +826,19 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
 				: null;
 		case "room-close":
 			return isId(value.id) ? { type: "room-close", id: value.id } : null;
+		case "draw-access":
+			return isId(value.id) &&
+				typeof value.allowed === "boolean" &&
+				(value.participantId === undefined || isId(value.participantId))
+				? {
+						type: "draw-access",
+						id: value.id,
+						allowed: value.allowed,
+						...(value.participantId === undefined
+							? {}
+							: { participantId: value.participantId }),
+					}
+				: null;
 		case "room-edit": {
 			const title =
 				value.title === undefined ? undefined : text(value.title, 60);
@@ -1436,6 +1477,15 @@ function restoreLegacyWinGroups(snapshot: RoomSnapshot) {
 	});
 }
 
+function parseDrawAccess(value: unknown): RoomDrawAccess | null {
+	return isRecord(value) &&
+		typeof value.everyone === "boolean" &&
+		Array.isArray(value.ids) &&
+		value.ids.every(isId)
+		? { everyone: value.everyone, ids: [...new Set(value.ids)] }
+		: null;
+}
+
 export function parseRoomSnapshot(value: unknown): RoomSnapshot | null {
 	if (
 		!isRecord(value) ||
@@ -1491,7 +1541,13 @@ export function parseRoomSnapshot(value: unknown): RoomSnapshot | null {
 		value.gameFilter === undefined
 			? undefined
 			: parseRoomGameFilter(value.gameFilter);
+	const drawAccess =
+		value.drawAccess === undefined
+			? undefined
+			: parseDrawAccess(value.drawAccess);
 	if (
+		drawAccess === null ||
+		(value.driverId !== undefined && !isId(value.driverId)) ||
 		!title ||
 		!candidates ||
 		!participants ||
@@ -1606,6 +1662,8 @@ export function parseRoomSnapshot(value: unknown): RoomSnapshot | null {
 			? {}
 			: { drawCountIsExact: value.drawCountIsExact as boolean }),
 		...(gameFilter === undefined ? {} : { gameFilter }),
+		...(drawAccess && { drawAccess }),
+		...(isId(value.driverId) && { driverId: value.driverId }),
 	};
 	restoreLegacyWinGroups(snapshot);
 	return snapshot;

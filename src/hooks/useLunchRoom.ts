@@ -13,6 +13,7 @@ import {
 	type ChatMessage,
 	type ClientMessage,
 	canChangeRoomDrawView,
+	canDrawInRoom,
 	canStartRoomDraw,
 	clampLunchRoomNickname,
 	isLunchRoomId,
@@ -71,6 +72,7 @@ export type RoomMutation =
 	| "switch-game"
 	| "filter"
 	| "reset"
+	| "draw-access"
 	| "close";
 type PendingMutation = {
 	id: string;
@@ -87,6 +89,7 @@ type MutationMessage = Extract<
 			| "remove-candidate"
 			| "room-edit"
 			| "room-close"
+			| "draw-access"
 			| "options"
 			| "draw-view"
 			| "switch-game"
@@ -163,6 +166,8 @@ export function useLunchRoom(
 	const hostTokenRef = useRef<string | undefined>(undefined);
 	const guestTokenRef = useRef<string | undefined>(undefined);
 	const startRequestRef = useRef<string | null>(null);
+	// A snapshot of someone else's spin clears the pending start before its error arrives.
+	const lastStartIdRef = useRef<string | null>(null);
 	const finishPinballRequestRef = useRef<{ id: string; round: string } | null>(
 		null,
 	);
@@ -567,6 +572,16 @@ export function useLunchRoom(
 					message.requestId === mutationRequestRef.current.id
 				)
 					settleMutation(false, true);
+				// Someone else pressed first. Their spin is already on screen, so
+				// losing the race needs no error.
+				const driverId = snapshotRef.current?.driverId;
+				const lostStartRace =
+					message.code === "DRAW_BUSY" &&
+					message.requestId !== undefined &&
+					message.requestId === lastStartIdRef.current &&
+					["fetching", "drawing"].includes(snapshotRef.current?.status ?? "") &&
+					driverId !== undefined &&
+					driverId !== selfRef.current?.id;
 				// A chat or another action's error is not an acknowledgement.
 				if (
 					voteRequestRef.current &&
@@ -589,7 +604,8 @@ export function useLunchRoom(
 					setNextPending(false);
 					setCandidatesPending(false);
 				}
-				setErrorState({ kind: "action", message: message.message });
+				if (!lostStartRace)
+					setErrorState({ kind: "action", message: message.message });
 				return;
 			}
 			if (message.type === "ack") {
@@ -1259,6 +1275,16 @@ export function useLunchRoom(
 		return requestMutation("close", { type: "room-close", id: actionId() });
 	}
 
+	function setDrawAccess(allowed: boolean, participantId?: string) {
+		if (!selfRef.current?.isHost) return Promise.resolve(false);
+		return requestMutation("draw-access", {
+			type: "draw-access",
+			id: actionId(),
+			allowed,
+			...(participantId === undefined ? {} : { participantId }),
+		});
+	}
+
 	function editRoom({
 		baseVersion,
 		title,
@@ -1351,8 +1377,8 @@ export function useLunchRoom(
 	}: RoomDrawStartOptions = {}) {
 		const current = snapshotRef.current;
 		if (
-			!selfRef.current?.isHost ||
 			!current ||
+			!canDrawInRoom(current, selfRef.current) ||
 			hasPendingAction() ||
 			!canStartRoomDraw(current, previousDrawId, serverNow()) ||
 			(previousDrawId !== undefined &&
@@ -1376,6 +1402,7 @@ export function useLunchRoom(
 		)
 			return false;
 		startRequestRef.current = requestId;
+		lastStartIdRef.current = startRequestRef.current;
 		setStartPending(true);
 		markPending();
 		return true;
@@ -1383,8 +1410,8 @@ export function useLunchRoom(
 	function finishPinball(round: string) {
 		const current = snapshotRef.current;
 		if (
-			!selfRef.current?.isHost ||
 			!current ||
+			!canDrawInRoom(current, selfRef.current) ||
 			current.status !== "fetching" ||
 			current.viewMode !== "pinball" ||
 			finishPinballRequestRef.current ||
@@ -1404,7 +1431,7 @@ export function useLunchRoom(
 			!socket ||
 			socket.readyState !== 1 ||
 			!joinedRef.current ||
-			!selfRef.current?.isHost ||
+			!canDrawInRoom(snapshotRef.current, selfRef.current) ||
 			terminalRef.current
 		)
 			return;
@@ -1568,6 +1595,7 @@ export function useLunchRoom(
 		removeCandidate,
 		editRoom,
 		closeRoom,
+		setDrawAccess,
 		updateRoomOptions,
 		updateDrawView,
 		switchGame,

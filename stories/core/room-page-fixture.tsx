@@ -483,6 +483,21 @@ export function RoomPageFixtureProvider({
 			}));
 			return true;
 		},
+		async setDrawAccess(allowed, participantId) {
+			if (!options.isHost) return false;
+			applySnapshot((value) => {
+				const access = value.drawAccess ?? { everyone: false, ids: [] };
+				const ids = access.ids.filter((id) => id !== participantId);
+				return {
+					...value,
+					drawAccess:
+						participantId === undefined
+							? { ...access, everyone: allowed }
+							: { ...access, ids: allowed ? [...ids, participantId] : ids },
+				};
+			}, false);
+			return true;
+		},
 		enterEditing: (expectedRevision) => intake("edit", expectedRevision),
 		openIntake: (expectedRevision) => intake("open", expectedRevision),
 		closeIntake: (expectedRevision) => intake("close", expectedRevision),

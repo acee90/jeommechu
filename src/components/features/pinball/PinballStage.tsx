@@ -494,9 +494,7 @@ export default function PinballStage({
 							경주 시작
 						</Button>
 					) : (
-						!overLimit && (
-							<p className="pinball-note">방장의 추첨을 기다리는 중</p>
-						)
+						!overLimit && <p className="pinball-note">추첨을 기다리는 중</p>
 					)}
 				</div>
 			)}

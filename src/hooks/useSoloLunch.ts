@@ -499,6 +499,7 @@ export function useSoloLunch(
 		rename: unavailable,
 		sendChat: unavailable,
 		updateCandidates: unavailable,
+		setDrawAccess: async () => false,
 		reconnect: noop,
 		clearError: () => setError(""),
 		localChatMessages: [],

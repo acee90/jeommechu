@@ -2403,3 +2403,68 @@ describe("actual user activity and server presence", () => {
 		expect(sent("activity")).toEqual([]);
 	});
 });
+
+describe("shared draw access", () => {
+	const drawAccess = { everyone: false, ids: ["guest-client"] };
+
+	it("sends a start only for a guest who has draw access", () => {
+		mocks.readHost.mockReturnValue(undefined);
+		const { result } = renderHook(() => useLunchRoom(roomId));
+		joined(false);
+		act(() => expect(result.current.startDraw()).toBe(false));
+		receive({
+			type: "snapshot",
+			snapshot: snapshot({ drawAccess }),
+			serverTime: Date.now(),
+			self: { id: "guest-client", isHost: false },
+		});
+		act(() => expect(result.current.startDraw()).toBe(true));
+		expect(sent("start")).toHaveLength(1);
+	});
+
+	it("follows the winning spin without an error after losing a start race", () => {
+		mocks.readHost.mockReturnValue(undefined);
+		const { result } = renderHook(() => useLunchRoom(roomId));
+		joined(false, snapshot({ drawAccess }));
+		act(() => expect(result.current.startDraw()).toBe(true));
+		receive({
+			type: "snapshot",
+			snapshot: snapshot({
+				drawAccess,
+				status: "fetching",
+				driverId: "host-client",
+			}),
+			serverTime: Date.now(),
+			self: { id: "guest-client", isHost: false },
+		});
+		receive({
+			type: "error",
+			code: "DRAW_BUSY",
+			message: "대기 화면에서 추첨을 시작해 주세요.",
+			requestId: sent("start")[0].id,
+		});
+		expect(result.current.error).toBe("");
+		expect(result.current.startPending).toBe(false);
+	});
+
+	it("sends access changes only from the host", async () => {
+		const { result } = renderHook(() => useLunchRoom(roomId));
+		joined();
+		let request!: Promise<boolean>;
+		act(() => {
+			request = result.current.setDrawAccess(true, "guest-client");
+		});
+		expect(sent("draw-access")).toEqual([
+			{
+				type: "draw-access",
+				id: expect.any(String),
+				allowed: true,
+				participantId: "guest-client",
+			},
+		]);
+		await act(async () => {
+			receive({ type: "ack", requestId: sent("draw-access")[0].id });
+			expect(await request).toBe(true);
+		});
+	});
+});

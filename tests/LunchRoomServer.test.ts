@@ -545,6 +545,166 @@ describe("continuous room drive", () => {
 	});
 });
 
+describe("shared draw access", () => {
+	const guestToken = "g".repeat(32);
+	async function rooms() {
+		const { server, context } = await room(false, true);
+		const host = await connect(server, context, "방장", hostToken);
+		const guest = await connect(
+			server,
+			context,
+			"민지",
+			undefined,
+			undefined,
+			guestToken,
+		);
+		const other = await connect(server, context, "준호");
+		const guestId = guest.state?.participant?.id ?? "";
+		const grant = (allowed: boolean, participantId?: string) =>
+			send(server, host, {
+				type: "draw-access",
+				id: crypto.randomUUID(),
+				allowed,
+				...(participantId ? { participantId } : {}),
+			});
+		return { server, context, host, guest, other, guestId, grant };
+	}
+	const start = (id: string) => ({ type: "start", id, driveId: id });
+
+	it("lets only the granted participant spin, and nothing else", async () => {
+		const { server, context, guest, other, guestId, grant } = await rooms();
+		await grant(true, guestId);
+		await send(server, other, start("other-start"));
+		expect(hasError(other, "HOST_REQUIRED")).toBe(true);
+		await send(server, guest, {
+			type: "options",
+			id: "guest-options",
+			excludeDrawn: true,
+			expectedRevision: currentRevision(guest),
+		});
+		expect(hasError(guest, "HOST_REQUIRED")).toBe(true);
+		expect(storedSnapshot(context).status).toBe("waiting");
+
+		await send(server, guest, start("guest-start"));
+		await context.drain();
+		expect(latestSnapshot(other).snapshot).toMatchObject({
+			driverId: guestId,
+			draw: { id: "guest-start", drive: { held: true } },
+		});
+		expect(systemEvents(other, "draw-started").at(-1)?.text).toContain(
+			"민지님",
+		);
+	});
+
+	it("refuses changes to access from anyone but the host", async () => {
+		const { server, context, guest, guestId, grant } = await rooms();
+		await grant(true, guestId);
+		await send(server, guest, {
+			type: "draw-access",
+			id: "self-everyone",
+			allowed: true,
+		});
+		expect(hasError(guest, "HOST_REQUIRED")).toBe(true);
+		expect(storedSnapshot(context).drawAccess).toEqual({
+			everyone: false,
+			ids: [guestId],
+		});
+	});
+
+	it("rejects a grant to an unknown participant", async () => {
+		const { context, host, grant } = await rooms();
+		await grant(true, "missing-person");
+		expect(hasError(host, "PARTICIPANT_NOT_FOUND")).toBe(true);
+		expect(storedSnapshot(context).drawAccess).toBeUndefined();
+	});
+
+	it("keeps individual grants when access for everyone is turned off", async () => {
+		const { server, context, guest, other, guestId, grant } = await rooms();
+		await grant(true, guestId);
+		await grant(true);
+		await send(server, other, start("other-start"));
+		await context.drain();
+		expect(latestDraw(guest).id).toBe("other-start");
+		await grant(false);
+		expect(storedSnapshot(context).drawAccess).toEqual({
+			everyone: false,
+			ids: [guestId],
+		});
+	});
+
+	it("accepts drive input only from the participant who started the spin", async () => {
+		const { server, context, host, guest, guestId, grant } = await rooms();
+		await grant(true, guestId);
+		await send(server, guest, start("guest-start"));
+		await context.drain();
+		const release = {
+			type: "drive",
+			drawId: "guest-start",
+			held: false,
+			sequence: 1,
+		};
+		await send(server, host, release);
+		expect(latestDraw(host).drive?.held).toBe(true);
+		await send(server, guest, release);
+		expect(latestDraw(host).drive?.held).toBe(false);
+	});
+
+	it("lets the wheel coast to a result when access is revoked mid-hold", async () => {
+		const { server, context, host, guest, guestId, grant } = await rooms();
+		await grant(true, guestId);
+		await send(server, guest, start("guest-start"));
+		await context.drain();
+		expect(latestDraw(host).drive?.held).toBe(true);
+		await grant(false, guestId);
+		expect(latestDraw(host).drive?.held).toBe(false);
+		vi.setSystemTime(getSpinDeadline(latestDraw(host)));
+		await server.onAlarm();
+		expect(latestSnapshot(host).snapshot.status).toBe("result");
+		await send(server, guest, {
+			...start("guest-again"),
+			previousDrawId: "guest-start",
+		});
+		expect(hasError(guest, "HOST_REQUIRED")).toBe(true);
+	});
+
+	it("restores access after a restart and rejoin, and works without the host", async () => {
+		const { server, context, host, guest, guestId, grant } = await rooms();
+		await grant(true, guestId);
+		for (const socket of [host, guest]) {
+			await server.onClose(socketConnection(socket));
+			socket.close(1000);
+		}
+		const resumed = createServer(context);
+		await resumed.onStart();
+		const back = await connect(
+			resumed,
+			context,
+			"민지",
+			undefined,
+			undefined,
+			guestToken,
+		);
+		expect(back.state?.participant?.id).toBe(guestId);
+		await send(resumed, back, start("without-host"));
+		await context.drain();
+		expect(latestDraw(back).id).toBe("without-host");
+		await send(resumed, back, {
+			type: "drive",
+			drawId: "without-host",
+			held: false,
+			sequence: 1,
+		});
+		vi.setSystemTime(getSpinDeadline(latestDraw(back)));
+		await resumed.onAlarm();
+		await send(resumed, back, {
+			...start("without-host-again"),
+			previousDrawId: "without-host",
+		});
+		await context.drain();
+		expect(latestDraw(back).id).toBe("without-host-again");
+	});
+});
+
 describe("prepared room entropy", () => {
 	it("prepares once on host entry and consumes different words across rounds after waking", async () => {
 		const sample = await vi.importActual<

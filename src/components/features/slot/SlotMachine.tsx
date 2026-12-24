@@ -232,7 +232,7 @@ export default function SlotMachine({
 						</Button>
 					) : (
 						<span className="slot-wait">
-							{phase === "idle" ? "방장의 추첨을 기다리는 중" : label}
+							{phase === "idle" ? "추첨을 기다리는 중" : label}
 						</span>
 					)}
 				</div>

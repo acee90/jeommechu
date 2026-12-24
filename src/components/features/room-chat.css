@@ -145,6 +145,16 @@
 	color: var(--muted);
 	margin: 5px 0;
 }
+.room-draw-access {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	min-block-size: 44px;
+	padding-inline: 2px;
+	border-block-end: 1px solid var(--line);
+	font-size: 13px;
+}
 .room-member-list {
 	list-style: none;
 	padding: 0;
