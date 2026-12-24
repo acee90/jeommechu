@@ -19,10 +19,10 @@ describe("continuous spin", () => {
 	] as const)("moves on the first frame and keeps cruising until released in %s", (mode) => {
 		const drive = startSpinDrive(100, mode);
 		const sample = (time: number) => sampleSpinDrive(drive, time, mode);
-		const top = mode === "wheel" ? 5 : 42;
+		const top = mode === "wheel" ? 5 : 55;
 		expect(sample(116).position).toBeGreaterThan(0);
 		expect(sample(1000).speed).toBeGreaterThan(sample(116).speed);
-		expect(sample(2100).speed).toBe(top);
+		expect(sample(5000).speed).toBe(top);
 		expect(sample(1_000_000).speed).toBe(sample(10_000).speed);
 		expect(sample(1_000_000).position).toBeGreaterThan(sample(10_000).position);
 		expect(getSpinDeadline({ startedAt: 100, durationMs: 4000, drive })).toBe(
@@ -39,9 +39,10 @@ describe("continuous spin", () => {
 		const coast = changeSpinDrive(drive, false, 1, 3000, mode, landing, period);
 		const sample = (ms: number) => sampleSpinDrive(coast, coast.at + ms, mode);
 		expect(sample(0)).toEqual(sampleSpinDrive(drive, coast.at, mode));
-		expect(sample(200).speed).toBeLessThan(coast.speed * 0.9);
-		expect(sample(500).speed).toBeLessThan(coast.speed * 0.78);
-		const duration = mode === "wheel" ? 7000 : 4000;
+		const [at200, at500] = mode === "wheel" ? [0.9, 0.78] : [0.93, 0.83];
+		expect(sample(200).speed).toBeLessThan(coast.speed * at200);
+		expect(sample(500).speed).toBeLessThan(coast.speed * at500);
+		const duration = mode === "wheel" ? 7000 : 6000;
 		for (const ms of [
 			50,
 			200,
@@ -335,7 +336,7 @@ describe("continuous spin", () => {
 					if (!held) {
 						if (drive.stopAt === undefined || drive.target === undefined)
 							throw Error("Expected a coasting reel");
-						expect(drive.stopAt - at).toBeLessThanOrEqual(5500);
+						expect(drive.stopAt - at).toBeLessThanOrEqual(7500);
 						expect(getSpinSlotIndex(drive.target, count, drive)).toBe(winner);
 					}
 				}
@@ -350,7 +351,7 @@ describe("continuous spin", () => {
 		if (coast.target === undefined || coast.stopAt === undefined)
 			throw Error("Expected a coasting reel");
 		expect(coast.target).toBeGreaterThan(winner + 4);
-		expect(coast.stopAt).toBe(4000);
+		expect(coast.stopAt).toBe(6000);
 		for (let row = winner - 3; row <= winner + 3; row++) {
 			expect(getSpinSlotIndex(row, 798, coast)).toBe(row);
 		}

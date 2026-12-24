@@ -495,7 +495,8 @@ describe("continuous room drive", () => {
 			source: "mixed",
 			drive: { held: true, sequence: 4, regripSequence: 4 },
 		});
-		expect(draw.drive?.speed).toBeGreaterThan(24);
+		// One boost reaches at most 17 rows/s here, so this requires both.
+		expect(draw.drive?.speed).toBeGreaterThan(18);
 		expect(draw.drive?.at).toBeLessThan(draw.startedAt);
 		await send(server, host, {
 			type: "drive",

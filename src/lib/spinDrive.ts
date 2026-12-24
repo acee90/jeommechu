@@ -13,8 +13,8 @@ type SlotBrake = {
 };
 
 export const defaultSlotBrake: Readonly<SlotBrake> = {
-	easeOutSeconds: 0.6,
-	brakeStrength: 0.32,
+	easeOutSeconds: 1,
+	brakeStrength: 0.14,
 };
 
 export const maxSlotBrakeTravelRatio = 0.8;
@@ -53,11 +53,16 @@ const legacyMotor = {
 const defaultTuning: Record<Exclude<DrawView, "pinball">, SpinTuning> = {
 	wheel: { initialSpeed: 1.725, maxSpeed: 5, acceleration: 2, coastSeconds: 7 },
 	"slot-v1": {
-		initialSpeed: 13.5,
-		maxSpeed: 42,
-		acceleration: 17,
-		coastSeconds: 4,
+		initialSpeed: 9,
+		maxSpeed: 55,
+		acceleration: 10,
+		coastSeconds: 6,
 	},
+};
+
+const defaultTapBoost: Record<Exclude<DrawView, "pinball">, number> = {
+	wheel: 1.725,
+	"slot-v1": 6,
 };
 
 const tuningLimits = {
@@ -80,7 +85,7 @@ export function getDefaultSpinTuning(mode: DrawView): SpinTuning {
 }
 
 export function getDefaultTapBoost(mode: DrawView) {
-	return defaultTuning[spinMode(mode)].initialSpeed;
+	return defaultTapBoost[spinMode(mode)];
 }
 
 export function getRegripSpeed(
