@@ -17,6 +17,16 @@ it("escapes the winner's name so it stays one search term", () => {
 	}
 });
 
+it.each([
+	["봉은집(강남밥상)", "봉은집"],
+	["고향집(르네상스)", "고향집 역삼동"],
+	["동해식당(선릉)", "동해식당(선릉)"],
+])("searches %s as %s", (name, term) => {
+	for (const { href } of mapSearchLinks(name)) {
+		expect(decodeURIComponent(href.split("/").at(-1) ?? "")).toBe(term);
+	}
+});
+
 it("opens each map in a new tab", () => {
 	render(<WinnerMapLinks name="을지로 국밥" />);
 	const query = encodeURIComponent("을지로 국밥");
