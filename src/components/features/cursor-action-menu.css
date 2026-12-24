@@ -6,9 +6,9 @@
 }
 .cursor-menu.ui-dropdown-menu-content {
 	position: relative;
-	inline-size: 196px;
+	inline-size: 148px;
 	max-inline-size: none;
-	block-size: 196px;
+	block-size: 148px;
 	max-block-size: none;
 	padding: 0;
 	border: 0;
@@ -17,26 +17,34 @@
 	overflow: visible;
 }
 .cursor-menu-item.ui-dropdown-menu-item {
+	--x: calc(cos(var(--angle)) * 49px);
+	--y: calc(sin(var(--angle)) * 49px);
 	position: absolute;
-	inset-block-start: calc(50% - 29px);
-	left: calc(50% - 29px);
-	flex-direction: column;
+	inset-block-start: calc(50% - 22px);
+	left: calc(50% - 22px);
 	justify-content: center;
-	gap: 2px;
-	inline-size: 58px;
-	block-size: 58px;
+	inline-size: 44px;
+	block-size: 44px;
 	padding: 0;
 	border-radius: 50%;
-	font-size: 12px;
-	font-weight: 600;
-	line-height: 1.3;
-	white-space: nowrap;
-	transform: rotate(var(--angle)) translateX(66px)
-		rotate(calc(-1 * var(--angle)));
+	transform: translate(var(--x), var(--y));
 }
 .cursor-menu-icon {
 	font-size: 20px;
-	line-height: 1.1;
+	line-height: 1;
+}
+/* The middle of the ring names the highlighted reaction. */
+.cursor-menu-label {
+	position: absolute;
+	font-size: 12px;
+	font-weight: 600;
+	white-space: nowrap;
+	pointer-events: none;
+	opacity: 0;
+	transform: translate(calc(-1 * var(--x)), calc(-1 * var(--y)));
+}
+.cursor-menu-item[data-highlighted] .cursor-menu-label {
+	opacity: 1;
 }
 .cursor-say {
 	position: fixed;
