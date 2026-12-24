@@ -1,6 +1,5 @@
 import { SendHorizontal } from "lucide-react";
 import {
-	type CSSProperties,
 	type RefObject,
 	useEffect,
 	useLayoutEffect,
@@ -17,13 +16,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import type { DrawView } from "@/lib/drawView";
-import {
-	maxSayLength,
-	normalizeSay,
-	type RoomEffect,
-	type RoomEffectKind,
-} from "@/lib/roomCursor";
+import { maxSayLength, normalizeSay, type RoomEffect } from "@/lib/roomCursor";
 import { boardSelectors, findCursorPanel, locateCursor } from "./cursorArea";
+import ReactionArt, { type ReactionArtKind } from "./ReactionArt";
 import "./cursor-action-menu.css";
 
 /** Where the menu opened: on the page, and as a position every screen shares. */
@@ -36,18 +31,22 @@ type Spot = {
 	returnFocus: Element | null;
 };
 
-const actions: { kind: RoomEffectKind; icon: string; label: string }[] = [
-	{ kind: "say", icon: "💬", label: "한마디" },
-	{ kind: "firework", icon: "🎉", label: "폭죽" },
-	{ kind: "drumroll", icon: "🥁", label: "두구두구" },
-	{ kind: "clap", icon: "👏", label: "박수" },
-	{ kind: "please", icon: "🙏", label: "제발" },
-	{ kind: "laugh", icon: "😂", label: "웃음" },
+/** Clockwise from the top; an arrow key goes straight to its side. */
+const actions: {
+	kind: ReactionArtKind;
+	label: string;
+	side: "top" | "right" | "bottom" | "left";
+	key: string;
+}[] = [
+	{ kind: "say", label: "한마디", side: "top", key: "ArrowUp" },
+	{ kind: "firework", label: "폭죽", side: "right", key: "ArrowRight" },
+	{ kind: "drumroll", label: "두구두구", side: "bottom", key: "ArrowDown" },
+	{ kind: "clap", label: "박수", side: "left", key: "ArrowLeft" },
 ];
 const longPressMs = 500;
 const pressDistance = 10;
-/** Half of the menu, or of the message box, plus a gap to the screen edge. */
-const menuReach = 82;
+/** Half of the menu with its labels, or of the message box, plus a gap to the screen edge. */
+const menuReach = { x: 116, y: 96 };
 const sayReach = 136;
 
 function keepInside(position: number, size: number, reach: number) {
@@ -192,8 +191,8 @@ export default function CursorActionMenu({
 		};
 	}, [layer, view]);
 
-	const chosen = useRef<RoomEffectKind | null>(null);
-	function choose(kind: RoomEffectKind) {
+	const chosen = useRef<ReactionArtKind | null>(null);
+	function choose(kind: ReactionArtKind) {
 		if (!menu) return;
 		chosen.current = kind;
 		if (kind === "say") {
@@ -220,12 +219,17 @@ export default function CursorActionMenu({
 						if (!open) setMenu(null);
 					}}
 				>
+					{/* The menu shifts away from screen edges; this stays where the reaction lands. */}
+					<span
+						className="cursor-menu-spot"
+						style={{ left: menu.left, top: menu.top }}
+					/>
 					<DropdownMenuTrigger asChild>
 						<span
 							className="cursor-menu-anchor"
 							style={{
-								left: keepInside(menu.left, window.innerWidth, menuReach),
-								top: keepInside(menu.top, window.innerHeight, menuReach),
+								left: keepInside(menu.left, window.innerWidth, menuReach.x),
+								top: keepInside(menu.top, window.innerHeight, menuReach.y),
 							}}
 						/>
 					</DropdownMenuTrigger>
@@ -234,28 +238,21 @@ export default function CursorActionMenu({
 						aria-label="반응 남기기"
 						aria-labelledby={undefined}
 						align="center"
-						sideOffset={-74}
+						sideOffset={-62}
 						avoidCollisions={false}
-						loop
 						onContextMenu={(event) => event.preventDefault()}
 						onClick={(event) => {
 							if (event.target === event.currentTarget) setMenu(null);
 						}}
-						onKeyDown={(event) => {
-							const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-							if (!step) return;
+						onKeyDownCapture={(event) => {
+							const index = actions.findIndex(({ key }) => key === event.key);
+							if (index < 0) return;
 							event.preventDefault();
-							const items = [
-								...event.currentTarget.querySelectorAll<HTMLElement>(
-									"[role=menuitem]",
-								),
-							];
-							const index = items.indexOf(
-								document.activeElement as HTMLElement,
-							);
-							const next =
-								index < 0 ? 0 : (index + step + items.length) % items.length;
-							items[next].focus();
+							// The list order the menu itself would follow is not the layout.
+							event.stopPropagation();
+							event.currentTarget
+								.querySelectorAll<HTMLElement>("[role=menuitem]")
+								[index].focus();
 						}}
 						onCloseAutoFocus={(event) => {
 							event.preventDefault();
@@ -269,20 +266,26 @@ export default function CursorActionMenu({
 								focusBack(menu);
 						}}
 					>
-						{actions.map(({ kind, icon, label }, index) => (
+						{actions.map(({ kind, label, side }) => (
 							<DropdownMenuItem
 								key={kind}
 								className="cursor-menu-item"
-								style={
-									{
-										"--angle": `${(index * 360) / actions.length - 90}deg`,
-									} as CSSProperties
-								}
+								data-direction={side}
+								onPointerUp={(event) => {
+									// Dragging to a button and letting go picks it. Letting go
+									// where the press began does not, even if a button is there.
+									if (
+										event.button === 2 &&
+										Math.hypot(
+											event.clientX - menu.left,
+											event.clientY - menu.top,
+										) <= pressDistance
+									)
+										event.preventDefault();
+								}}
 								onSelect={() => choose(kind)}
 							>
-								<span className="cursor-menu-icon" aria-hidden="true">
-									{icon}
-								</span>
+								<ReactionArt kind={kind} />
 								<span className="cursor-menu-label">{label}</span>
 							</DropdownMenuItem>
 						))}

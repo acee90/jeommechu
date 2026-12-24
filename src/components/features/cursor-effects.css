@@ -63,9 +63,11 @@
 	white-space: nowrap;
 }
 .cursor-effect-drum-icon {
+	flex: none;
 	margin-inline-end: 3px;
+	font-size: 18px;
 }
-.cursor-effect-emoji {
+.cursor-effect-art {
 	font-size: 26px;
 	line-height: 1.1;
 }
@@ -105,7 +107,7 @@
 		animation: cursor-effect-fade 1.5s ease-out both;
 	}
 	.cursor-effect:is([data-kind="clap"], [data-kind="laugh"])
-		.cursor-effect-emoji {
+		.cursor-effect-art {
 		animation: cursor-effect-shake 260ms ease-in-out infinite alternate;
 	}
 	.cursor-effect-firework i {

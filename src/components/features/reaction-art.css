@@ -1,0 +1,51 @@
+.reaction-art {
+	display: block;
+	inline-size: 1em;
+	block-size: 1em;
+	overflow: visible;
+	fill: none;
+	stroke: var(--ink);
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+.reaction-gold {
+	fill: var(--brand-gold);
+}
+.reaction-orange {
+	fill: var(--brand-orange);
+}
+.reaction-cream {
+	fill: var(--slot-highlight);
+}
+.reaction-dots {
+	stroke-width: 3.4;
+}
+.reaction-spark {
+	stroke: var(--brand-orange);
+	stroke-width: 3.6;
+}
+.reaction-finger-edge {
+	stroke-width: 6.4;
+}
+.reaction-palm-edge {
+	stroke-width: 12.4;
+}
+.reaction-finger {
+	stroke: var(--hand);
+	stroke-width: 3;
+}
+.reaction-palm {
+	stroke: var(--hand);
+	stroke-width: 9;
+}
+.reaction-hand-back {
+	--hand: var(--brand-gold);
+	transform: translate(4.5px, 1px) rotate(12deg) scale(0.86);
+	transform-origin: 15px 18px;
+}
+.reaction-hand-front {
+	--hand: var(--slot-highlight);
+	transform: translate(-3.5px, 4.5px) rotate(-24deg) scale(0.86);
+	transform-origin: 15px 18px;
+}
