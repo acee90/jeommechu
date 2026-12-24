@@ -259,7 +259,13 @@ export function useSlotReel(next: SlotState) {
 					const name = drum.querySelector<HTMLElement>("h3");
 					machine.toggleAttribute(
 						"data-clipped-winner",
-						Boolean(done && name && name.scrollHeight > name.clientHeight + 1),
+						// Tall fonts spill a few pixels past their line; a cut line is far more.
+						Boolean(
+							done &&
+								name &&
+								name.scrollHeight - name.clientHeight >
+									Number.parseFloat(getComputedStyle(name).fontSize) / 2,
+						),
 					);
 					// A reveal changes the controls and sheet. Keep the final printed strip
 					// and its Pixi containers when the reel geometry did not change.
