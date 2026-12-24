@@ -693,12 +693,6 @@ export const sampleLunchPlaces: readonly LunchPlace[] = [
 		distanceMeters: 559,
 	},
 	{
-		id: "company-nearby-103",
-		name: "언제나커피(서울삼성점)",
-		category: "확인 불가",
-		distanceMeters: 559,
-	},
-	{
 		id: "company-nearby-104",
 		name: "22FEB",
 		category: "양식",
@@ -708,12 +702,6 @@ export const sampleLunchPlaces: readonly LunchPlace[] = [
 		id: "company-nearby-105",
 		name: "선릉가든",
 		category: "한식",
-		distanceMeters: 566,
-	},
-	{
-		id: "company-nearby-106",
-		name: "착형(선릉점)",
-		category: "카페/베이커리/패스트푸드",
 		distanceMeters: 566,
 	},
 	{

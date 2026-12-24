@@ -60,7 +60,7 @@ describe("static wheel face rendering", () => {
 	});
 
 	it.each([
-		0, 2, 107,
+		0, 2, 105,
 	])("reuses %i labels through new arrays, rotation, phase, permission and callback changes", (size) => {
 		const cos = vi.spyOn(Math, "cos");
 		const initial = wheelProps(size);
@@ -187,16 +187,16 @@ describe("static wheel face rendering", () => {
 		expect(cos).toHaveBeenCalledTimes(2);
 		expect(firstLabel(view.container)[0]).toBe("2");
 		cos.mockClear();
-		view.rerender(<LunchWheel {...wheelProps(107)} />);
+		view.rerender(<LunchWheel {...wheelProps(105)} />);
 		const dense = view.container.querySelectorAll(".lunch-wheel-number");
 		expect(dense.length).toBeGreaterThan(0);
-		expect(dense.length).toBeLessThanOrEqual(107);
+		expect(dense.length).toBeLessThanOrEqual(105);
 		expect(cos).toHaveBeenCalledTimes(dense.length);
 		expect(
 			view.container
 				.querySelector(".lunch-wheel")
 				?.getAttribute("data-candidate-count"),
-		).toBe("107");
+		).toBe("105");
 		view.rerender(<LunchWheel {...wheelProps(0)} />);
 		expect(view.container.querySelectorAll("text")).toHaveLength(0);
 		expect(
