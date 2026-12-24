@@ -1018,6 +1018,9 @@ beforeEach(() => {
 		switchGame: vi.fn(async () => true),
 		updateGameFilter: vi.fn(async () => true),
 		resetExclusions: vi.fn(async () => true),
+		setDrawAccess: vi.fn(async () => true),
+		sendCursor: vi.fn(),
+		watchCursors: vi.fn(() => () => {}),
 		vote: vi.fn(() => true),
 		reconnect: vi.fn(),
 		clearError: vi.fn(),
@@ -1906,7 +1909,7 @@ describe("synchronized lunch room UI", () => {
 		expect(within(popup).queryByRole("textbox")).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: "후보" }));
 		expect(screen.queryByRole("region", { name: "후보 목록" })).toBeNull();
-		expect(screen.getByText("방장의 추첨을 기다리는 중")).toBeTruthy();
+		expect(screen.getByText("추첨을 기다리는 중")).toBeTruthy();
 		expect(screen.queryByRole("button", { name: /돌리기|대기/ })).toBeNull();
 	});
 
@@ -4979,5 +4982,75 @@ describe("synchronized lunch room UI", () => {
 		expect(document.activeElement).toBe(
 			screen.getByRole("heading", { name: "이 방의 이용이 끝났습니다" }),
 		);
+	});
+});
+
+describe("shared draw access", () => {
+	const drawAccess = { everyone: false, ids: ["guest-client"] };
+
+	it("gives a granted participant the spin button without host controls", () => {
+		room = { ...room, snapshot: snapshot({ viewMode: "wheel", drawAccess }) };
+		vi.mocked(useLunchRoom).mockReturnValue(room);
+		render(<LunchRoomPage roomId={roomId} />);
+		const spin = screen.getByRole("button", { name: "룰렛 돌리기" });
+		expect(spin.matches(":disabled")).toBe(false);
+		fireEvent.click(spin);
+		expect(room.startDraw).toHaveBeenCalledOnce();
+		expect(
+			screen
+				.getByRole("switch", { name: /중복 없이 추첨/ })
+				.matches(":disabled"),
+		).toBe(true);
+	});
+
+	it("does not let another granted participant steer a running spin", () => {
+		const running = {
+			...draw(baseTime),
+			viewMode: "wheel" as const,
+			drive: startSpinDrive(baseTime, "wheel"),
+		};
+		room = {
+			...room,
+			snapshot: snapshot({
+				viewMode: "wheel",
+				status: "drawing",
+				draw: running,
+				drawAccess,
+				driverId: "host-client",
+			}),
+		};
+		vi.mocked(useLunchRoom).mockReturnValue(room);
+		const view = render(<LunchRoomPage roomId={roomId} />);
+		const spin = () => document.querySelector(".picnic-spin-footer button");
+		expect(spin()?.matches(":disabled")).toBe(true);
+		updateRoom(view, {
+			snapshot: snapshot({
+				viewMode: "wheel",
+				status: "drawing",
+				draw: running,
+				drawAccess,
+				driverId: "guest-client",
+			}),
+		});
+		expect(spin()?.matches(":disabled")).toBe(false);
+	});
+
+	it("lets the host grant one participant or everyone from the roster", () => {
+		room = { ...room, self: { id: "host-client", isHost: true } };
+		vi.mocked(useLunchRoom).mockReturnValue(room);
+		const view = render(<LunchRoomPage roomId={roomId} />);
+		fireEvent.click(screen.getByRole("button", { name: "참가자 2명" }));
+		fireEvent.click(screen.getByRole("switch", { name: "참가자 돌리기 권한" }));
+		expect(room.setDrawAccess).toHaveBeenLastCalledWith(true, "guest-client");
+		fireEvent.click(
+			screen.getByRole("switch", { name: "모두에게 돌리기 허용" }),
+		);
+		expect(room.setDrawAccess).toHaveBeenLastCalledWith(true);
+		updateRoom(view, {
+			snapshot: snapshot({ drawAccess: { everyone: true, ids: [] } }),
+		});
+		const single = screen.getByRole("switch", { name: "참가자 돌리기 권한" });
+		expect(single.getAttribute("aria-checked")).toBe("true");
+		expect(single.matches(":disabled")).toBe(true);
 	});
 });

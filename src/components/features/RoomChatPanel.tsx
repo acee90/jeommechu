@@ -4,6 +4,7 @@ import {
 	ChevronUp,
 	Crown,
 	Pencil,
+	RotateCw,
 	Send,
 	Users,
 	X,
@@ -27,9 +28,14 @@ import {
 	MessageScrollerViewport,
 	useMessageScroller,
 } from "@/components/ui/message-scroller";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { LocalChatMessage, useLunchRoom } from "@/hooks/useLunchRoom";
-import { type ChatMessage, lunchRoomLimits } from "@/lib/lunchRoom";
+import {
+	type ChatMessage,
+	canDrawInRoom,
+	lunchRoomLimits,
+} from "@/lib/lunchRoom";
 import RoomChatMessages, { type DisplayChatMessage } from "./RoomChatMessages";
 import RoomChatUnreadBadge from "./RoomChatUnreadBadge";
 import "./room-chat.css";
@@ -50,6 +56,8 @@ type Props = {
 	inputRef: RefObject<HTMLTextAreaElement | null>;
 	onToggle: () => void;
 	onInteract: () => void;
+	showCursors: boolean;
+	onShowCursorsChange: (show: boolean) => void;
 };
 
 export default function RoomChatPanel(props: Props) {
@@ -73,6 +81,8 @@ function RoomChatPanelContent({
 	inputRef: chatInputRef,
 	onToggle,
 	onInteract,
+	showCursors,
+	onShowCursorsChange,
 	onFollowChange,
 }: Props & { onFollowChange: (follow: boolean) => void }) {
 	const id = useId();
@@ -108,6 +118,9 @@ function RoomChatPanelContent({
 	const snapshot = room.snapshot;
 	const connected = room.connection === "connected";
 	const participants = snapshot?.participants ?? [];
+	const isHost = room.self?.isHost === true;
+	const everyoneCanDraw = snapshot?.drawAccess?.everyone ?? false;
+	const accessLocked = !connected || Boolean(room.mutationPending);
 	const members =
 		snapshot?.members ??
 		participants.map((participant) => ({
@@ -488,6 +501,35 @@ function RoomChatPanelContent({
 								연결이 끊겨 마지막으로 받은 상태를 표시합니다.
 							</p>
 						)}
+						<div className="room-member-option">
+							<Label htmlFor={`${id}-cursors`}>커서 함께 보기</Label>
+							<Switch
+								id={`${id}-cursors`}
+								size="lg"
+								checked={showCursors}
+								aria-describedby={`${id}-cursors-note`}
+								onCheckedChange={onShowCursorsChange}
+							/>
+						</div>
+						<p id={`${id}-cursors-note`} className="room-roster-note">
+							끄면 내 커서도 다른 사람에게 보이지 않아요.
+						</p>
+						{isHost && members.some((member) => !member.isHost) && (
+							<div className="room-member-option">
+								<Label htmlFor={`${id}-draw-everyone`}>
+									모두에게 돌리기 허용
+								</Label>
+								<Switch
+									id={`${id}-draw-everyone`}
+									size="lg"
+									checked={everyoneCanDraw}
+									disabled={accessLocked}
+									onCheckedChange={(allowed) =>
+										void room.setDrawAccess(allowed)
+									}
+								/>
+							</div>
+						)}
 						<ul className="room-member-list">
 							{members.map((member) => (
 								<li key={member.id}>
@@ -500,13 +542,37 @@ function RoomChatPanelContent({
 										<strong>{member.name}</strong>
 										{member.id === room.self?.id && <small>나</small>}
 										{member.isHost && <Crown size={12} aria-label="방장" />}
+										{!member.isHost && canDrawInRoom(snapshot, member) && (
+											<RotateCw
+												size={12}
+												role="img"
+												aria-label="돌리기 권한 있음"
+											/>
+										)}
 									</div>
 									<span className="room-member-status">
 										{presenceLabels[member.status]}
 									</span>
+									{isHost && !member.isHost && (
+										<Switch
+											size="lg"
+											aria-label={`${member.name} 돌리기 권한`}
+											checked={canDrawInRoom(snapshot, member)}
+											disabled={accessLocked || everyoneCanDraw}
+											onCheckedChange={(allowed) =>
+												void room.setDrawAccess(allowed, member.id)
+											}
+										/>
+									)}
 								</li>
 							))}
 						</ul>
+						{isHost && (
+							<p className="room-roster-note">
+								돌리기를 허용하면 추첨 시작과 다시 돌리기를 할 수 있어요. 다시
+								돌리면 진행 중인 투표가 마감돼요.
+							</p>
+						)}
 						<p className="room-roster-note">
 							5분 동안 활동이 없으면 자리비움으로 표시됩니다.
 						</p>

@@ -26,6 +26,7 @@ import {
 import type { LunchHistoryRecord } from "@/lib/lunchHistory";
 import {
 	canChangeRoomDrawView,
+	canDrawInRoom,
 	getEligibleRoomCandidates,
 	getRoomDrawView,
 	getRoomPhase,
@@ -33,6 +34,7 @@ import {
 	type RoomDrawStartOptions,
 } from "@/lib/lunchRoom";
 import { removeRecentLunchRoom, saveRecentLunchRoom } from "@/lib/recentRooms";
+import { readCursorPreference, saveCursorPreference } from "@/lib/roomCursor";
 import { getRoomArchiveDraws } from "@/lib/roomGame";
 import {
 	changeSpinDrive,
@@ -46,6 +48,7 @@ import ClosedRoomHistory, {
 	RoomTerminalActions,
 } from "./ClosedRoomHistory";
 import RoomIllustration from "./RoomIllustration";
+import SharedCursors from "./SharedCursors";
 import "./lunch-room.css";
 import "./lunch-room-mobile.css";
 
@@ -87,6 +90,7 @@ export default function LunchSessionPage({
 	const switchRequestRef = useRef(false);
 	const gameTriggerRef = useRef<HTMLButtonElement | null>(null);
 	const [chatCollapsed, setChatCollapsed] = useState(false);
+	const [showCursors, setShowCursors] = useState(readCursorPreference);
 	const [reducedMotion, setReducedMotion] = useState(false);
 	const [localLaunch, setLocalLaunch] = useState(false);
 	const localSpinRef = useRef<LocalSpin | null>(null);
@@ -142,7 +146,13 @@ export default function LunchSessionPage({
 		localSpin &&
 		((fetching && !displayedDraw) || displayedDraw?.id === localSpin.id) &&
 		(!serverDrive || serverDrive.sequence < localSpin.drive.sequence) &&
-		!(displayedDraw && snapshot?.status === "result")
+		!(displayedDraw && snapshot?.status === "result") &&
+		// Another participant's start won the race; follow their spin instead.
+		!(
+			snapshot?.status === "fetching" &&
+			snapshot.driverId &&
+			snapshot.driverId !== room.self?.id
+		)
 			? localSpin
 			: null;
 	useLayoutEffect(() => {
@@ -186,6 +196,10 @@ export default function LunchSessionPage({
 	const busy = fetching || spinning || room.nextPending;
 	const connected = room.connection === "connected";
 	const isHost = connected && room.self?.isHost === true;
+	const canSpin = connected && canDrawInRoom(snapshot, room.self);
+	const ownsDrive =
+		Boolean(optimisticSpin) ||
+		(snapshot?.driverId ? snapshot.driverId === room.self?.id : isHost);
 	const gameChangeAvailable = Boolean(
 		snapshot && canChangeRoomDrawView(snapshot) && room.self?.isHost,
 	);
@@ -286,8 +300,11 @@ export default function LunchSessionPage({
 			: null;
 	const participants = snapshot?.participants ?? [];
 	const hostOnline = participants.some((participant) => participant.isHost);
+	const someoneCanSpin = participants.some((participant) =>
+		canDrawInRoom(snapshot, participant),
+	);
 	const canStart =
-		isHost &&
+		canSpin &&
 		!busy &&
 		!room.candidatesPending &&
 		!room.mutationPending &&
@@ -574,7 +591,7 @@ export default function LunchSessionPage({
 					? "추첨 중입니다."
 					: winner
 						? `추첨 결과: ${winner.name}`
-						: isHost
+						: canSpin
 							? viewMode === "pinball"
 								? "경주 시작 버튼으로 핀볼 경주를 시작하세요."
 								: "돌리기 버튼으로 추첨을 시작하세요."
@@ -656,7 +673,9 @@ export default function LunchSessionPage({
 					<>
 						{connected && !hostOnline && (
 							<p className="room-host-offline">
-								방장이 나갔어요. 돌아오면 이어서 추첨할 수 있어요.
+								{someoneCanSpin
+									? "방장이 나갔어요. 돌리기 권한이 있는 사람이 추첨을 이어갈 수 있어요."
+									: "방장이 나갔어요. 돌아오면 이어서 추첨할 수 있어요."}
 							</p>
 						)}
 						<p
@@ -760,7 +779,8 @@ export default function LunchSessionPage({
 												drive={drive}
 												driveAdjustment={driveAdjustment}
 												canDrive={
-													isHost &&
+													canSpin &&
+													ownsDrive &&
 													view === "wheel" &&
 													!selectedDraw &&
 													room.serverNow() < (drive?.stopAt ?? Infinity)
@@ -797,7 +817,7 @@ export default function LunchSessionPage({
 													buttonId: `${id}-start`,
 													errorId: room.error ? `${id}-error` : undefined,
 													covered: !canStart,
-													canDraw: isHost,
+													canDraw: canSpin,
 													drawLabel:
 														places.length === 1
 															? "마지막 후보 확정"
@@ -835,6 +855,7 @@ export default function LunchSessionPage({
 												nextPending={room.nextPending && !editingAfterResult}
 												selfId={room.self?.id}
 												isHost={room.self?.isHost === true}
+												canSpin={canDrawInRoom(snapshot, room.self)}
 												connected={connected}
 												pending={Boolean(
 													displayedDraw &&
@@ -854,6 +875,13 @@ export default function LunchSessionPage({
 												titleRef={resultTitleRef}
 												titleId={`${id}-winner`}
 											/>
+											{!solo && showCursors && (
+												<SharedCursors
+													key={viewMode}
+													room={room}
+													view={viewMode}
+												/>
+											)}
 											<output className="sr-only" aria-live="polite">
 												{status}
 											</output>
@@ -871,6 +899,11 @@ export default function LunchSessionPage({
 									inputRef={chatInputRef}
 									onToggle={() => setChatCollapsed((value) => !value)}
 									onInteract={keepChatFocus}
+									showCursors={showCursors}
+									onShowCursorsChange={(show) => {
+										setShowCursors(show);
+										saveCursorPreference(show);
+									}}
 								/>
 							)}
 						</RoomGameWorkspace>

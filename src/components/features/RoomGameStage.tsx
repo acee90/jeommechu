@@ -39,6 +39,7 @@ import RoomExclusionPanel, {
 import RoomResultActions from "./RoomResultActions";
 
 import SlotMachine from "./slot/SlotMachine";
+import WinnerMapLinks from "./WinnerMapLinks";
 
 type WheelProps = ComponentProps<typeof LunchWheel>;
 type Props = Omit<FeedbackOptions, "draw"> & {
@@ -59,6 +60,8 @@ type Props = Omit<FeedbackOptions, "draw"> & {
 	onDriveRelease?: () => void;
 	showVoting?: boolean;
 	isHost: boolean;
+	/** Defaults to the host; participants with draw access can spin too. */
+	canSpin?: boolean;
 	wheel?: WheelProps;
 	exclusion?: ExclusionOptions;
 	sound?: ReturnType<typeof useDrawSound>;
@@ -124,6 +127,7 @@ export default function RoomGameStage({
 	onDriveRelease,
 	showVoting = true,
 	isHost,
+	canSpin = isHost,
 	wheel,
 	exclusion,
 	sound,
@@ -158,13 +162,13 @@ export default function RoomGameStage({
 	const phase = activeDrive ? "spinning" : (wheel?.phase ?? "idle");
 	const hostCanStart = Boolean(
 		wheel &&
-			isHost &&
+			canSpin &&
 			wheel.canDraw !== false &&
 			!wheel.covered &&
 			wheel.candidates.length &&
 			phase === "idle",
 	);
-	const hostCanDrive = isHost && canDrive && Boolean(activeDrive);
+	const hostCanDrive = canSpin && canDrive && Boolean(activeDrive);
 	const resultDisabled = !canNext || nextPending || voting.pending;
 	const primarySpinInput = Boolean(
 		onDrivePress &&
@@ -172,7 +176,7 @@ export default function RoomGameStage({
 	);
 	const redrawSpinInput = Boolean(
 		onDrivePress &&
-			isHost &&
+			canSpin &&
 			!voting.readOnly &&
 			draw &&
 			canRedraw &&
@@ -204,7 +208,7 @@ export default function RoomGameStage({
 		: primaryButtonProps;
 	const holdHintId = `${id}-hold`;
 	const redrawClosesVote = Boolean(
-		draw && showVoting && isHost && !voting.readOnly && canRedraw,
+		draw && showVoting && canSpin && !voting.readOnly && canRedraw,
 	);
 	const showHoldHint = primarySpinInput || redrawSpinInput || redrawClosesVote;
 	const motionHint = showHoldHint && (
@@ -291,20 +295,21 @@ export default function RoomGameStage({
 						: undefined,
 				}
 			: null;
+	const mapLinks = result && <WinnerMapLinks name={result.name} />;
 	const headingId = titleId ?? `${id}-winner`;
-	const showNext = isHost && !voting.readOnly;
+	const showRedraw = canSpin && !voting.readOnly;
 	const spinDisabled = result
-		? !showNext || !canRedraw || resultDisabled
+		? !showRedraw || !canRedraw || resultDisabled
 		: !hostCanStart && !hostCanDrive;
 	const resultActions =
-		!wheel && result && showNext ? (
+		!wheel && result && showRedraw ? (
 			<RoomResultActions
 				canRedraw={canRedraw}
 				holdHintId={redrawSpinInput ? holdHintId : undefined}
 				redrawButtonProps={redrawSpinInput ? buttonProps : undefined}
 				disabled={resultDisabled}
 				nextPending={nextPending}
-				onNext={onNext}
+				onNext={isHost ? onNext : undefined}
 				onRedraw={onRedraw}
 			/>
 		) : null;
@@ -360,7 +365,7 @@ export default function RoomGameStage({
 				finishedCount={draw?.pinballFinishedCount}
 				running={phase === "fetching" || phase === "spinning"}
 				canStart={hostCanStart}
-				host={isHost}
+				host={canSpin}
 				start={wheel.onDraw}
 				onFinish={onFinishPinball}
 				finishing={finishPinballPending}
@@ -377,6 +382,7 @@ export default function RoomGameStage({
 				sound={soundControl}
 				actions={
 					<>
+						{mapLinks}
 						{draw && showVoting && (
 							<RoomFeedbackDetails
 								draw={draw}
@@ -387,12 +393,12 @@ export default function RoomGameStage({
 								reducedMotion={reducedMotion}
 							/>
 						)}
-						{draw && showNext && (
+						{draw && showRedraw && (
 							<RoomResultActions
 								canRedraw={canRedraw}
 								disabled={resultDisabled}
 								nextPending={nextPending}
-								onNext={onNext}
+								onNext={isHost ? onNext : undefined}
 								onRedraw={onRedraw}
 							/>
 						)}
@@ -415,7 +421,7 @@ export default function RoomGameStage({
 							clockOffset={clockOffset}
 							phase={phase}
 							reduced={Boolean(reducedMotion)}
-							host={isHost}
+							host={canSpin}
 							disabled={spinDisabled}
 							drive={activeDrive}
 							driveClockOffset={clockOffset}
@@ -424,8 +430,9 @@ export default function RoomGameStage({
 							holdHint={motionHint}
 							drawButtonProps={spinButtonProps}
 							countdown={countdown}
-							canReplay={Boolean(result && showNext)}
+							canReplay={Boolean(result && showRedraw)}
 							result={result}
+							resultLinks={mapLinks}
 							voteMotionRound={voteMotionRound}
 							showVoting={showVoting}
 							buttonRef={wheel.buttonRef}
@@ -502,7 +509,7 @@ export default function RoomGameStage({
 				className="picnic-frame"
 				data-continuous={Boolean(wheel) || undefined}
 				data-voting={showVoting || undefined}
-				data-next={showNext || undefined}
+				data-next={showRedraw || undefined}
 				ref={frame}
 				style={box}
 				onPointerOver={(e) =>
@@ -562,6 +569,9 @@ export default function RoomGameStage({
 							/>
 						</div>
 					)}
+					{wheel && mapLinks && (
+						<div className="picnic-map-links">{mapLinks}</div>
+					)}
 					{result && (
 						<section className="picnic-ticket" aria-labelledby={headingId}>
 							<div className="room-result-summary">
@@ -576,15 +586,16 @@ export default function RoomGameStage({
 					)}
 					{wheel && details}
 				</div>
+				{!wheel && mapLinks}
 				{!wheel && details}
-				{wheel && !isHost && !result && (
+				{wheel && !canSpin && !result && (
 					<div className="picnic-spin-footer">
 						<p className="picnic-wait">
-							{phase === "idle" ? "방장의 추첨을 기다리는 중" : caption}
+							{phase === "idle" ? "추첨을 기다리는 중" : caption}
 						</p>
 					</div>
 				)}
-				{wheel && isHost && !voting.readOnly && (
+				{wheel && canSpin && !voting.readOnly && (
 					<div className="picnic-spin-footer">
 						<Button
 							size="touch"

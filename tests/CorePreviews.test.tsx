@@ -143,7 +143,7 @@ describe("CORE component previews", () => {
 				initialPhase="idle"
 			/>,
 		);
-		expect(screen.getByText("방장의 추첨을 기다리는 중")).toBeTruthy();
+		expect(screen.getByText("추첨을 기다리는 중")).toBeTruthy();
 		expect(screen.queryByRole("button", { name: /돌리기|대기/ })).toBeNull();
 	});
 });

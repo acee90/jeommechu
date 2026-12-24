@@ -2,6 +2,7 @@ import { type Connection, Server, type WSMessage } from "partyserver";
 import {
 	type ChatTrace,
 	type ClientMessage,
+	canDrawInRoom,
 	canStartRoomDraw,
 	clampLunchRoomNickname,
 	hasInvalidLunchRoomJoinNickname,
@@ -25,6 +26,7 @@ import {
 	roomHistoryPath,
 } from "@/lib/lunchRoomRequest.server";
 import { maxPinballCandidates } from "@/lib/pinball";
+import { cursorBurst, cursorRefillPerSecond } from "@/lib/roomCursor";
 import {
 	hydrateRoomDrawMetadata,
 	visibleRoomExclusions,
@@ -94,6 +96,7 @@ interface SocketState {
 	closing?: boolean;
 	chatProtocol?: "delta-v1";
 	voteProtocol?: "delta-v1";
+	cursors?: boolean;
 }
 
 interface NicknameAvailabilityResult {
@@ -557,10 +560,19 @@ export class LunchRoomServer extends Server<RoomEnv> {
 		});
 	}
 
+	private cursorAllowance = new WeakMap<
+		Connection,
+		{ at: number; left: number }
+	>();
+
 	async onMessage(connection: Connection<SocketState>, raw: WSMessage) {
 		const started = performance.now();
 		const receivedAt = Date.now();
 		const message = parseClientMessage(raw);
+		if (message?.type === "cursor") {
+			this.relayCursor(connection, message);
+			return;
+		}
 		const queuedAt = performance.now();
 		await this.exclusive(async () => {
 			const queueMs = performance.now() - queuedAt;
@@ -636,6 +648,12 @@ export class LunchRoomServer extends Server<RoomEnv> {
 						message.diagnosticId ? { started, receivedAt, queueMs } : undefined,
 					);
 					break;
+				case "cursor-watch":
+					connection.setState({ ...state, cursors: message.enabled });
+					break;
+				case "draw-access":
+					await this.changeDrawAccess(connection, message);
+					break;
 				case "vote":
 					await this.vote(connection, message);
 					break;
@@ -644,34 +662,138 @@ export class LunchRoomServer extends Server<RoomEnv> {
 					break;
 				case "start":
 				case "finish-pinball":
-				case "next":
-				case "candidates":
-					if (
-						!state.participant.isHost ||
-						state.participant.id !== this.room?.hostParticipantId
-					) {
+					if (!this.canDraw(state.participant)) {
 						this.sendError(
 							connection,
 							"HOST_REQUIRED",
-							"방장만 추첨 조건을 바꾸거나 시작할 수 있습니다.",
-							message.type === "start" ||
-								message.type === "finish-pinball" ||
-								message.type === "next"
-								? message.id
-								: undefined,
+							"방장이나 돌리기 권한을 받은 사람만 추첨할 수 있습니다.",
+							message.id,
 						);
 						return;
 					}
 					if (message.type === "start")
 						await this.beginDraw(connection, message);
-					else if (message.type === "finish-pinball")
-						this.finishPinballEarly(connection, message);
-					else if (message.type === "next")
+					else this.finishPinballEarly(connection, message);
+					break;
+				case "next":
+				case "candidates":
+					if (!this.isRoomHost(state.participant)) {
+						this.sendError(
+							connection,
+							"HOST_REQUIRED",
+							"방장만 추첨 조건을 바꾸거나 다음 게임으로 넘길 수 있습니다.",
+							message.type === "next" ? message.id : undefined,
+						);
+						return;
+					}
+					if (message.type === "next")
 						await this.nextRound(connection, message);
 					else await this.changeCandidates(connection, message.ids);
 					break;
 			}
 		});
+	}
+
+	/** Pointer positions are never stored, queued or counted as activity. */
+	private relayCursor(
+		connection: Connection<SocketState>,
+		{ type, ...cursor }: Extract<ClientMessage, { type: "cursor" }>,
+	) {
+		const state = connection.state;
+		if (!state?.participant || state.closing) return;
+		const now = Date.now();
+		const last = this.cursorAllowance.get(connection);
+		const left = Math.min(
+			cursorBurst,
+			(last?.left ?? cursorBurst) +
+				((now - (last?.at ?? now)) / 1000) * cursorRefillPerSecond,
+		);
+		this.cursorAllowance.set(connection, {
+			at: now,
+			left: left < 1 ? left : left - 1,
+		});
+		if (left < 1) return;
+		const participantId = state.participant.id;
+		for (const peer of this.getConnections<SocketState>()) {
+			if (
+				peer.state?.cursors &&
+				!peer.state.closing &&
+				peer.state.participant &&
+				peer.state.participant.id !== participantId
+			)
+				this.send(peer, { type, participantId, ...cursor });
+		}
+	}
+
+	private isRoomHost(participant: RoomParticipant) {
+		return (
+			participant.isHost && participant.id === this.room?.hostParticipantId
+		);
+	}
+
+	private canDraw(participant: RoomParticipant) {
+		return canDrawInRoom(this.room?.snapshot, {
+			id: participant.id,
+			isHost: this.isRoomHost(participant),
+		});
+	}
+
+	private async changeDrawAccess(
+		connection: Connection<SocketState>,
+		message: Extract<ClientMessage, { type: "draw-access" }>,
+	) {
+		const participant = connection.state?.participant;
+		if (!this.room || !participant) return;
+		if (!this.isRoomHost(participant)) {
+			this.sendError(
+				connection,
+				"HOST_REQUIRED",
+				"방장만 돌리기 권한을 바꿀 수 있습니다.",
+				message.id,
+			);
+			return;
+		}
+		const { participantId, allowed } = message;
+		const snapshot = this.room.snapshot;
+		const access = snapshot.drawAccess ?? { everyone: false, ids: [] };
+		if (
+			allowed &&
+			participantId !== undefined &&
+			(participantId === this.room.hostParticipantId ||
+				!snapshot.members?.some((member) => member.id === participantId))
+		) {
+			this.sendError(
+				connection,
+				"PARTICIPANT_NOT_FOUND",
+				"참가자를 찾을 수 없습니다. 목록을 확인해 주세요.",
+				message.id,
+			);
+			return;
+		}
+		const before = structuredClone(this.room);
+		const others = access.ids.filter((id) => id !== participantId);
+		snapshot.drawAccess =
+			participantId === undefined
+				? { ...access, everyone: allowed }
+				: { ...access, ids: allowed ? [...others, participantId] : others };
+		this.recordActivity(connection);
+		try {
+			await this.save();
+		} catch {
+			this.room = before;
+			this.sendError(
+				connection,
+				"SAVE_FAILED",
+				"돌리기 권한을 저장하지 못했습니다. 다시 시도해 주세요.",
+				message.id,
+			);
+			return;
+		}
+		// Someone who loses access while holding the button must not keep it spinning.
+		await this.coastOrphanedDrive();
+		await this.scheduleAlarm();
+		this.publish();
+		this.send(connection, { type: "ack", requestId: message.id });
 	}
 
 	private async closeRoom(
@@ -1287,6 +1409,7 @@ export class LunchRoomServer extends Server<RoomEnv> {
 			};
 		}
 		beginRoomDraw(snapshot);
+		snapshot.driverId = connection.state?.participant?.id;
 		this.recordActivity(connection);
 		this.appendSystemEvent(
 			"draw-started",
@@ -1508,7 +1631,8 @@ export class LunchRoomServer extends Server<RoomEnv> {
 				(connection) =>
 					connection.state?.socketId === socketId &&
 					!connection.state.closing &&
-					connection.state.participant?.isHost,
+					connection.state.participant &&
+					this.canDraw(connection.state.participant),
 			)
 		);
 	}
@@ -1524,8 +1648,8 @@ export class LunchRoomServer extends Server<RoomEnv> {
 		if (
 			!room ||
 			!owner ||
-			!state?.participant?.isHost ||
-			state.participant.id !== room.hostParticipantId ||
+			!state?.participant ||
+			!this.canDraw(state.participant) ||
 			state.socketId !== owner.socketId ||
 			message.drawId !== owner.drawId ||
 			message.sequence <= owner.sequence
@@ -1686,6 +1810,14 @@ export class LunchRoomServer extends Server<RoomEnv> {
 		this.room.presentParticipantIds = this.room.presentParticipantIds.filter(
 			(id) => members.has(id),
 		);
+		const access = this.room.snapshot.drawAccess;
+		if (access)
+			this.room.snapshot.drawAccess = {
+				...access,
+				ids: access.ids.filter(
+					(id) => members.has(id) || retainedParticipants.has(id),
+				),
+			};
 		const statusKey = (member: RoomMember) =>
 			`${member.id}:${member.status}:${member.name}:${member.isHost}`;
 		return (
@@ -2004,8 +2136,7 @@ export class LunchRoomServer extends Server<RoomEnv> {
 			) ||
 			!room.snapshot.candidates.some(({ included }) => included !== false) ||
 			!room.snapshot.members?.some(
-				(member) =>
-					member.id === room.hostParticipantId && member.status !== "offline",
+				(member) => member.status !== "offline" && this.canDraw(member),
 			)
 		)
 			return;

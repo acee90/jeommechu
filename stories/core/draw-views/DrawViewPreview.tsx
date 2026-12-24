@@ -345,7 +345,7 @@ export function DrawViewPreview({
 					</div>
 					<div className="dv-action">
 						{guest ? (
-							<p>방장의 추첨을 기다리는 중</p>
+							<p>추첨을 기다리는 중</p>
 						) : (
 							<Button
 								size="lg"

@@ -15,23 +15,25 @@ export default function RoomResultActions({
 	canRedraw: boolean;
 	holdHintId?: string;
 	nextPending: boolean;
-	onNext: () => void;
+	onNext?: () => void;
 	onRedraw: () => void;
 	redrawButtonProps?: SpinButtonProps;
 }) {
 	return (
 		<div className="room-result-actions flex flex-wrap justify-center gap-2">
-			<Button
-				variant="outline"
-				size="touch"
-				className="room-next-round"
-				disabled={disabled}
-				aria-busy={nextPending || undefined}
-				aria-label={nextPending ? "대기 화면으로 이동 중…" : undefined}
-				onClick={onNext}
-			>
-				{nextPending ? "이동 중…" : "대기화면으로 이동"}
-			</Button>
+			{onNext && (
+				<Button
+					variant="outline"
+					size="touch"
+					className="room-next-round"
+					disabled={disabled}
+					aria-busy={nextPending || undefined}
+					aria-label={nextPending ? "대기 화면으로 이동 중…" : undefined}
+					onClick={onNext}
+				>
+					{nextPending ? "이동 중…" : "대기화면으로 이동"}
+				</Button>
+			)}
 			<Button
 				size="touch"
 				className={cn(
