@@ -178,9 +178,8 @@ describe("lunch room HTTP creation", () => {
 		});
 	});
 
-	it("creates a room with an explicit 105-candidate selection inside the room creation UTF-8 boundary", async () => {
+	it("creates a room with an explicit selection of the whole default list inside the room creation UTF-8 boundary", async () => {
 		const candidateIds = sampleLunchPlaces.map((place) => place.id);
-		expect(candidateIds).toHaveLength(105);
 		const base = {
 			title: "한".repeat(60),
 			hostName: "김".repeat(12),

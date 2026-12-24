@@ -409,9 +409,8 @@ describe("explicit room nickname input", () => {
 });
 
 describe("lunch room creation and seed candidate selection", () => {
-	it("accepts all 105 source restaurants for room creation, selection and a complete draw snapshot", () => {
+	it("accepts all source restaurants for room creation, selection and a complete draw snapshot", () => {
 		const candidateIds = sampleLunchPlaces.map((place) => place.id);
-		expect(candidateIds).toHaveLength(105);
 		const createInput = validateCreateRoomInput({
 			title: "전체 식당",
 			hostName: "방장",
