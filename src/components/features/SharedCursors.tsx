@@ -8,7 +8,12 @@ import {
 import type { useLunchRoom } from "@/hooks/useLunchRoom";
 import type { DrawView } from "@/lib/drawView";
 import { cursorIntervalMs, type RoomCursor } from "@/lib/roomCursor";
-import { findCursorArea, showsPoint } from "./cursorArea";
+import {
+	type CursorArea,
+	findCursorArea,
+	toFraction,
+	toPixel,
+} from "./cursorArea";
 import "./shared-cursors.css";
 
 type Point = Exclude<RoomCursor, { kind: "leave" }>;
@@ -22,8 +27,13 @@ const colorCount = 8;
 const idleMs = 8000;
 const touchMs = 1600;
 const tapDistance = 10;
+const arrowWidth = 16;
 
-/** Shows other participants' pointers over the board. Never takes input itself. */
+function findPanel(parent: HTMLElement) {
+	return parent.closest<HTMLElement>(".room-lifecycle-panel") ?? parent;
+}
+
+/** Shows other participants' pointers over the game panel. Never takes input itself. */
 export default function SharedCursors({
 	room,
 	view,
@@ -33,6 +43,7 @@ export default function SharedCursors({
 }) {
 	const layer = useRef<HTMLDivElement>(null);
 	const [cursors, setCursors] = useState<Record<string, Shown>>({});
+	const [area, setArea] = useState<CursorArea | null>(null);
 	const connected = room.connection === "connected";
 	const participants = room.snapshot?.participants ?? [];
 	const selfId = room.self?.id;
@@ -45,31 +56,35 @@ export default function SharedCursors({
 		watch.current = watchCursors;
 	});
 
-	/** Keeps the layer over the artwork, whatever moved or resized it. */
-	const place = useCallback(() => {
+	/** Lays the layer over the panel and measures where the artwork sits in it. */
+	const measure = useCallback(() => {
 		const element = layer.current;
-		const host = element?.parentElement;
-		const area = host && findCursorArea(host, view);
-		if (!element || !host) return null;
-		element.hidden = !area;
-		if (!area) return null;
-		const origin = host.getBoundingClientRect();
-		element.style.left = `${area.left - origin.left - host.clientLeft}px`;
-		element.style.top = `${area.top - origin.top - host.clientTop}px`;
-		element.style.width = `${area.width}px`;
-		element.style.height = `${area.height}px`;
-		return area;
+		const parent = element?.parentElement;
+		const panel = parent && findPanel(parent);
+		const next = panel ? findCursorArea(panel, view) : null;
+		if (element && parent && panel) {
+			const outer = panel.getBoundingClientRect();
+			const origin = parent.getBoundingClientRect();
+			element.style.left = `${outer.left - origin.left - parent.clientLeft}px`;
+			element.style.top = `${outer.top - origin.top - parent.clientTop}px`;
+			element.style.width = `${outer.width}px`;
+			element.style.height = `${outer.height}px`;
+		}
+		setArea((current) =>
+			JSON.stringify(current) === JSON.stringify(next) ? current : next,
+		);
 	}, [view]);
 	useLayoutEffect(() => {
-		place();
+		measure();
 	});
 	useEffect(() => {
-		const host = layer.current?.parentElement;
-		if (!host || typeof ResizeObserver === "undefined") return;
-		const observer = new ResizeObserver(() => place());
-		observer.observe(host);
+		const parent = layer.current?.parentElement;
+		if (!parent || typeof ResizeObserver === "undefined") return;
+		const observer = new ResizeObserver(() => measure());
+		observer.observe(parent);
+		observer.observe(findPanel(parent));
 		return () => observer.disconnect();
-	}, [place]);
+	}, [measure]);
 
 	useEffect(() => {
 		if (!connected) return;
@@ -80,16 +95,7 @@ export default function SharedCursors({
 			setCursors(({ [id]: _, ...rest }) => rest);
 		}
 		const stop = watch.current((id, cursor) => {
-			const area = place();
-			if (
-				cursor.kind === "leave" ||
-				!area ||
-				!showsPoint(
-					area,
-					area.left + cursor.x * area.width,
-					area.top + cursor.y * area.height,
-				)
-			) {
+			if (cursor.kind === "leave") {
 				remove(id);
 				return;
 			}
@@ -114,11 +120,12 @@ export default function SharedCursors({
 			for (const timer of timers.values()) clearTimeout(timer);
 			setCursors({});
 		};
-	}, [connected, place]);
+	}, [connected]);
 
 	useEffect(() => {
-		const host = layer.current?.parentElement;
-		if (!host || !connected || !hasAudience) return;
+		const parent = layer.current?.parentElement;
+		if (!parent || !connected || !hasAudience) return;
+		const host = findPanel(parent);
 		let inside = false;
 		let sentAt = -Infinity;
 		let next: Point | null = null;
@@ -126,17 +133,11 @@ export default function SharedCursors({
 		let press: { id: number; x: number; y: number } | null = null;
 		function locate(event: PointerEvent) {
 			const area = host && findCursorArea(host, view);
-			if (
-				!area?.width ||
-				!area.height ||
-				!showsPoint(area, event.clientX, event.clientY)
-			)
-				return null;
-			const x = (event.clientX - area.left) / area.width;
-			const y = (event.clientY - area.top) / area.height;
-			return x >= 0 && x <= 1 && y >= 0 && y <= 1
-				? { x: Number(x.toFixed(4)), y: Number(y.toFixed(4)) }
-				: null;
+			if (!host || !area) return null;
+			const origin = host.getBoundingClientRect();
+			const x = toFraction(area.x, event.clientX - origin.left);
+			const y = toFraction(area.y, event.clientY - origin.top);
+			return x === null || y === null ? null : { x, y };
 		}
 		function flush() {
 			timer = undefined;
@@ -213,7 +214,12 @@ export default function SharedCursors({
 		<div ref={layer} className="shared-cursors" aria-hidden="true">
 			{participants.map(({ id, name }) => {
 				const cursor = cursors[id];
-				if (!cursor || id === selfId) return null;
+				if (!area || !cursor || id === selfId) return null;
+				const x = Math.min(
+					toPixel(area.x, cursor.x),
+					area.x.panelEnd - arrowWidth,
+				);
+				const y = toPixel(area.y, cursor.y);
 				const index = members.findIndex((member) => member.id === id);
 				return (
 					<div
@@ -221,9 +227,9 @@ export default function SharedCursors({
 						className="shared-cursor"
 						data-kind={cursor.kind}
 						data-color={Math.max(0, index) % colorCount}
-						data-flip={cursor.x > 0.7 || undefined}
+						data-flip={x > area.x.panelEnd * 0.7 || undefined}
 						style={{
-							transform: `translate(${cursor.x * 100}cqw, ${cursor.y * 100}cqh)`,
+							transform: `translate(${x}px, ${y}px)`,
 						}}
 					>
 						{cursor.taps > 0 && (

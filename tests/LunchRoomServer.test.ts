@@ -746,12 +746,12 @@ describe("shared cursors", () => {
 		expect(cursorsOf(host).at(-1)).toMatchObject({ x: 1 });
 	});
 
-	it("rejects positions outside the board", async () => {
+	it("rejects positions outside the game panel", async () => {
 		const { server, context } = await room(false, true);
 		const host = await connect(server, context, "방장", hostToken);
 		const guest = await connect(server, context, "민지");
 		await send(server, host, { type: "cursor-watch", enabled: true });
-		await send(server, guest, at(1.5));
+		await send(server, guest, at(2.5));
 		expect(cursorsOf(host)).toEqual([]);
 		expect(hasError(guest, "INVALID_MESSAGE")).toBe(true);
 	});

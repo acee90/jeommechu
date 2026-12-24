@@ -4,7 +4,8 @@
 .shared-cursors {
 	position: absolute;
 	z-index: 5;
-	container-type: size;
+	/* A pointer at the right edge must not widen the page. */
+	overflow-x: clip;
 	pointer-events: none;
 }
 .shared-cursor {

@@ -1,4 +1,4 @@
-/** Positions are fractions of the game board, so every screen size agrees. */
+/** 0 to 1 is on the game artwork; -1 to 0 and 1 to 2 are the space around it. */
 export type RoomCursor =
 	| { kind: "move" | "click" | "touch"; x: number; y: number }
 	| { kind: "leave" };
@@ -18,7 +18,7 @@ export function parseRoomCursor(
 		(kind !== "move" && kind !== "click" && kind !== "touch") ||
 		typeof x !== "number" ||
 		typeof y !== "number" ||
-		!(x >= 0 && x <= 1 && y >= 0 && y <= 1)
+		!(x >= -1 && x <= 2 && y >= -1 && y <= 2)
 	)
 		return null;
 	return { kind, x, y };

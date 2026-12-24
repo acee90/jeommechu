@@ -42,8 +42,13 @@ function pointer(type: string, x: number, y: number, pointerType = "mouse") {
 beforeEach(() => {
 	vi.useFakeTimers();
 	vi.clearAllMocks();
-	vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(
-		new DOMRect(100, 100, 200, 100),
+	// The machine sits in a panel with 50px on the left and 150px on the right.
+	vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+		function (this: HTMLElement) {
+			return this.className === "slot-cabinet"
+				? new DOMRect(100, 100, 200, 100)
+				: new DOMRect(50, 100, 400, 100);
+		},
 	);
 });
 afterEach(() => {
@@ -65,10 +70,21 @@ describe("shared cursors", () => {
 			[{ kind: "move", x: 0.05, y: 0.5 }],
 			[{ kind: "move", x: 1, y: 1 }],
 		]);
-		pointer("pointermove", 400, 150);
+		pointer("pointermove", 460, 150);
 		expect(sendCursor).toHaveBeenLastCalledWith({ kind: "leave" });
 		act(() => vi.advanceTimersByTime(5000));
 		expect(sendCursor).toHaveBeenCalledTimes(3);
+	});
+
+	it("sends the space around the machine, up to the panel edges", () => {
+		render(show());
+		for (const x of [50, 75, 375, 450]) {
+			pointer("pointermove", x, 150);
+			act(() => vi.advanceTimersByTime(100));
+		}
+		expect(sendCursor.mock.calls.map(([cursor]) => cursor.x)).toEqual([
+			-1, -0.5, 1.5, 2,
+		]);
 	});
 
 	it("sends a touch only for a tap, not for a drag or scroll", () => {
