@@ -108,19 +108,21 @@ export default function RoomChatMessages({
 						</MessageAvatar>
 					)}
 					<MessageContent className="room-message-stack">
-						{!continuation ? (
+						{!continuation && !mine ? (
 							<MessageHeader className="room-message-author">
 								{entry.name}
 							</MessageHeader>
 						) : (
 							<span className="sr-only">{entry.name}의 메시지: </span>
 						)}
-						<p className="room-message-content">{entry.text}</p>
-						{lastInGroup && (
-							<MessageFooter>
-								<MessageTime timestamp={entry.timestamp} />
-							</MessageFooter>
-						)}
+						<div className="room-message-line">
+							<p className="room-message-content">{entry.text}</p>
+							{lastInGroup && (
+								<MessageFooter>
+									<MessageTime timestamp={entry.timestamp} />
+								</MessageFooter>
+							)}
+						</div>
 						{delivery && (
 							<output className="room-message-delivery">
 								<span>{deliveryLabels[delivery]}</span>
