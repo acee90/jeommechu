@@ -41,6 +41,8 @@ type Props = {
 	canReplay?: boolean;
 	countdown?: ReactElement;
 	result: BallotScene["result"];
+	/** Rendered outside the canvas-painted cabinet and reveal areas. */
+	resultLinks?: ReactNode;
 	voteMotionRound?: string;
 	showVoting: boolean;
 	children?: ReactElement;
@@ -69,6 +71,7 @@ export default function SlotMachine({
 	canReplay = false,
 	countdown,
 	result,
+	resultLinks,
 	voteMotionRound,
 	showVoting,
 	children,
@@ -236,6 +239,7 @@ export default function SlotMachine({
 			</div>
 			{holdHint}
 			{countdown && <div className="slot-countdown">{countdown}</div>}
+			{resultLinks}
 			<div className="slot-reveal">{children}</div>
 		</div>
 	);

@@ -10,6 +10,7 @@ import {
 } from "react";
 import CopyFallback from "@/components/features/CopyFallback";
 import RoomDrawFeedback from "@/components/features/RoomDrawFeedback";
+import WinnerMapLinks from "@/components/features/WinnerMapLinks";
 import { Button } from "@/components/ui/button";
 import { drawViewLabels, readDrawView } from "@/lib/drawView";
 import type { RoomDraw } from "@/lib/lunchRoom";
@@ -118,6 +119,7 @@ export function RoomDrawRecordBody({
 	];
 	return (
 		<div className="room-record-details">
+			<WinnerMapLinks name={draw.candidates[draw.winnerIndex].name} />
 			<dl>
 				<div>
 					<dt>추첨 ID</dt>

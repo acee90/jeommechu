@@ -38,6 +38,7 @@ import RoomExclusionPanel, {
 import RoomResultActions from "./RoomResultActions";
 
 import SlotMachine from "./slot/SlotMachine";
+import WinnerMapLinks from "./WinnerMapLinks";
 
 type WheelProps = ComponentProps<typeof LunchWheel>;
 type Props = Omit<FeedbackOptions, "draw"> & {
@@ -277,6 +278,7 @@ export default function RoomGameStage({
 						: undefined,
 				}
 			: null;
+	const mapLinks = result && <WinnerMapLinks name={result.name} />;
 	const headingId = titleId ?? `${id}-winner`;
 	const showNext = isHost && !voting.readOnly;
 	const spinDisabled = result
@@ -363,6 +365,7 @@ export default function RoomGameStage({
 				sound={soundControl}
 				actions={
 					<>
+						{mapLinks}
 						{draw && showVoting && (
 							<RoomFeedbackDetails
 								draw={draw}
@@ -412,6 +415,7 @@ export default function RoomGameStage({
 							countdown={countdown}
 							canReplay={Boolean(result && showNext)}
 							result={result}
+							resultLinks={mapLinks}
 							voteMotionRound={voteMotionRound}
 							showVoting={showVoting}
 							buttonRef={wheel.buttonRef}
@@ -538,6 +542,9 @@ export default function RoomGameStage({
 							/>
 						</div>
 					)}
+					{wheel && mapLinks && (
+						<div className="picnic-map-links">{mapLinks}</div>
+					)}
 					{result && (
 						<section className="picnic-ticket" aria-labelledby={headingId}>
 							<div className="room-result-summary">
@@ -552,6 +559,7 @@ export default function RoomGameStage({
 					)}
 					{wheel && details}
 				</div>
+				{!wheel && mapLinks}
 				{!wheel && details}
 				{wheel && !isHost && !result && (
 					<div className="picnic-spin-footer">

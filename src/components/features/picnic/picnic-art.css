@@ -77,6 +77,12 @@
 .picnic-frame .lunch-wheel-center:active {
 	scale: 1;
 }
+/* Use the space above the ticket so the result never moves the spin button. */
+.picnic-map-links {
+	position: absolute;
+	inset-block-end: calc(100% - var(--ticket-top));
+	inset-inline: 0;
+}
 .picnic-ticket {
 	top: var(--ticket-top);
 	left: 50%;
