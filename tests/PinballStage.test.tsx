@@ -47,6 +47,34 @@ describe("PinballStage", () => {
 		vi.restoreAllMocks();
 	});
 
+	it("혼자 하는 경주만 빨리 감을 수 있다", () => {
+		vi.spyOn(window, "requestAnimationFrame").mockImplementation(() => 1);
+		vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+		const onFastForward = vi.fn();
+		const stage = (solo: boolean) => (
+			<PinballStage
+				candidates={makeCandidates(3)}
+				frames={{ current: [] }}
+				running
+				canStart={false}
+				host
+				clockOffset={0}
+				reduced={false}
+				start={vi.fn()}
+				onFastForward={solo ? onFastForward : undefined}
+				options={null}
+				actions={null}
+			/>
+		);
+		const view = render(stage(true));
+		const button = screen.getByRole("button", { name: "빨리 감기" });
+		fireEvent.click(button);
+		expect(onFastForward).toHaveBeenLastCalledWith(true);
+		expect(button.getAttribute("aria-pressed")).toBe("true");
+		view.rerender(stage(false));
+		expect(screen.queryByRole("button", { name: "빨리 감기" })).toBeNull();
+	});
+
 	it("경주 전에 공 번호가 어떤 후보인지 보여준다", () => {
 		render(
 			<PinballStage

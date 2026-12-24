@@ -554,15 +554,18 @@ function RoomChatPanelContent({
 										{presenceLabels[member.status]}
 									</span>
 									{isHost && !member.isHost && (
-										<Switch
-											size="lg"
-											aria-label={`${member.name} 돌리기 권한`}
-											checked={canDrawInRoom(snapshot, member)}
-											disabled={accessLocked || everyoneCanDraw}
-											onCheckedChange={(allowed) =>
-												void room.setDrawAccess(allowed, member.id)
-											}
-										/>
+										<span className="room-member-draw">
+											<span aria-hidden="true">돌리기</span>
+											<Switch
+												size="lg"
+												aria-label={`${member.name} 돌리기 권한`}
+												checked={canDrawInRoom(snapshot, member)}
+												disabled={accessLocked || everyoneCanDraw}
+												onCheckedChange={(allowed) =>
+													void room.setDrawAccess(allowed, member.id)
+												}
+											/>
+										</span>
 									)}
 								</li>
 							))}

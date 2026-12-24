@@ -1,7 +1,6 @@
 import {
 	type ComponentProps,
 	type CSSProperties,
-	type ReactNode,
 	type RefObject,
 	useEffect,
 	useId,
@@ -47,11 +46,12 @@ type WheelProps = ComponentProps<typeof LunchWheel>;
 type Props = Omit<FeedbackOptions, "draw"> & {
 	draw: RoomDraw | null;
 	viewMode?: DrawView;
-	gameCandidates?: ReactNode;
 	pinballFrames?: RefObject<PinballFrame[]>;
 	pinballNumbers?: readonly number[];
 	onFinishPinball?: (round: string) => boolean;
 	finishPinballPending?: boolean;
+	/** Only a solo race runs on this device and can be sped up. */
+	onFastForwardPinball?: (fast: boolean) => void;
 	/** Frozen round used by the animation before draw is released to voting. */
 	activeDraw?: RoomDraw | null;
 	clockOffset?: number;
@@ -118,11 +118,11 @@ export default function RoomGameStage({
 	draw,
 	viewMode,
 	activeDraw,
-	gameCandidates,
 	pinballFrames,
 	pinballNumbers,
 	onFinishPinball,
 	finishPinballPending = false,
+	onFastForwardPinball,
 	clockOffset = 0,
 	drive,
 	driveAdjustment,
@@ -299,7 +299,7 @@ export default function RoomGameStage({
 		draw && winner
 			? {
 					name: winner.name,
-					category: winner.category,
+					category: winner.category === "미분류" ? "" : winner.category,
 					number: roomCandidateNumbers.get(winner.id) ?? draw.winnerIndex + 1,
 					votes: showVoting
 						? {
@@ -392,16 +392,12 @@ export default function RoomGameStage({
 				start={wheel.onDraw}
 				onFinish={onFinishPinball}
 				finishing={finishPinballPending}
+				onFastForward={onFastForwardPinball}
 				buttonRef={wheel.buttonRef}
 				titleRef={titleRef}
 				clockOffset={clockOffset}
 				reduced={Boolean(reducedMotion)}
-				options={
-					<>
-						{gameCandidates}
-						{options}
-					</>
-				}
+				options={options}
 				sound={soundControl}
 				actions={
 					<>
@@ -604,7 +600,7 @@ export default function RoomGameStage({
 								<h3 id={headingId} ref={titleRef} tabIndex={-1}>
 									{result.name}
 								</h3>
-								<p>{result.category}</p>
+								{result.category && <p>{result.category}</p>}
 								<small>후보 {result.number}번</small>
 							</div>
 						</section>

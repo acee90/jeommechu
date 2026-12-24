@@ -1003,6 +1003,8 @@ beforeEach(() => {
 		sendChat: vi.fn(() => true),
 		startDraw: vi.fn(() => true),
 		finishPinball: vi.fn(() => true),
+		fastForwardPinball: undefined,
+		drawFailed: false,
 		setDriveHeld: vi.fn(),
 		nextRound: vi.fn(() => true),
 		updateCandidates: vi.fn(() => true),
@@ -4084,6 +4086,28 @@ describe("synchronized lunch room UI", () => {
 		expect(
 			screen.queryByRole("button", { name: "대기화면으로 이동" }),
 		).toBeNull();
+	});
+
+	it("offers a restart after a failed draw to people who can spin, and explains it to the rest", () => {
+		room.self = { id: "host-client", isHost: true };
+		room.error = "추첨이 중간에 멈췄어요.";
+		room.drawFailed = true;
+		const view = render(<LunchRoomPage roomId={roomId} />);
+		fireEvent.click(
+			within(screen.getByRole("alert")).getByRole("button", {
+				name: "다시 돌리기",
+			}),
+		);
+		expect(room.startDraw).toHaveBeenCalledOnce();
+		expect(room.setDriveHeld).toHaveBeenCalledWith(
+			expect.any(String),
+			false,
+			expect.any(Number),
+		);
+		updateRoom(view, { self: { id: "guest-client", isHost: false } });
+		const alert = screen.getByRole("alert");
+		expect(within(alert).queryByRole("button")).toBeNull();
+		expect(alert.textContent).toContain("다시 시작할 수 있어요");
 	});
 
 	it("confirms closing result voting before moving the host to candidate editing and focuses the editor", () => {

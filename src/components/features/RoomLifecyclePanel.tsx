@@ -109,7 +109,6 @@ export default function RoomLifecyclePanel({
 			options?: Pick<RoomDrawStartOptions, "driveId" | "driveStartIndex">,
 		) => boolean,
 		exclusion: ExclusionOptions,
-		gameCandidates: ReactNode,
 	) => ReactNode;
 }) {
 	const id = useId();
@@ -759,7 +758,6 @@ export default function RoomLifecyclePanel({
 		included: !("status" in member) || member.status === "online",
 	}));
 
-	const pinballBoard = viewMode === "pinball" && !listScreen;
 	// Editing moves everyone to the editor, so a host first sees the same list as guests.
 	const opensEditor = isHost && (solo || !candidates.length);
 	const editBlocked =
@@ -827,25 +825,23 @@ export default function RoomLifecyclePanel({
 			data-options-open={optionsOpen || undefined}
 			aria-label="게임 진행"
 		>
-			{!pinballBoard && (
-				<div className="room-lifecycle-heading" hidden={isHost && listScreen}>
-					<div className="room-phase-title">
-						{listScreen && (
-							<h2 ref={phaseTitleRef} tabIndex={-1}>
-								{phaseLabel}
-							</h2>
-						)}
-						{!listScreen && gamePicker}
-						{!listScreen && snapshot && (
-							<span className="room-view-label">
-								<span className="sr-only">현재 게임 · </span>
-								{drawViewLabels[viewMode]}
-							</span>
-						)}
-					</div>
-					{candidateTools}
+			<div className="room-lifecycle-heading" hidden={isHost && listScreen}>
+				<div className="room-phase-title">
+					{listScreen && (
+						<h2 ref={phaseTitleRef} tabIndex={-1}>
+							{phaseLabel}
+						</h2>
+					)}
+					{!listScreen && gamePicker}
+					{!listScreen && snapshot && (
+						<span className="room-view-label">
+							<span className="sr-only">현재 게임 · </span>
+							{drawViewLabels[viewMode]}
+						</span>
+					)}
 				</div>
-			)}
+				{candidateTools}
+			</div>
 
 			{!opensEditor && !listScreen && (
 				<section
@@ -1260,24 +1256,15 @@ export default function RoomLifecyclePanel({
 						data-result={showResult || undefined}
 					>
 						<div className="room-lifecycle-main">
-							{children(
-								requestStart,
-								{
-									snapshot,
-									isHost,
-									locked,
-									busy,
-									showResult,
-									onToggle: room.updateRoomOptions,
-									onReset: room.resetExclusions,
-								},
-								pinballBoard ? (
-									<>
-										{gamePicker}
-										{candidateTools}
-									</>
-								) : null,
-							)}
+							{children(requestStart, {
+								snapshot,
+								isHost,
+								locked,
+								busy,
+								showResult,
+								onToggle: room.updateRoomOptions,
+								onReset: room.resetExclusions,
+							})}
 						</div>
 					</div>
 					{!busy && eligible.length === 0 && (

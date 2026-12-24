@@ -68,6 +68,10 @@ export interface RoomMember extends RoomParticipant {
 	lastSeenAt: number;
 }
 
+/** One wording for the banner and the chat; what to do next depends on the reader. */
+export const drawFailedMessage =
+	"추첨이 중간에 멈췄어요. 이번 결과는 기록되지 않았어요.";
+
 export type RoomSystemEvent =
 	| "joined"
 	| "left"

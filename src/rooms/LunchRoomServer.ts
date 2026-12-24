@@ -5,6 +5,7 @@ import {
 	canDrawInRoom,
 	canStartRoomDraw,
 	clampLunchRoomNickname,
+	drawFailedMessage,
 	hasInvalidLunchRoomJoinNickname,
 	isLunchRoomId,
 	lunchRoomLimits,
@@ -254,15 +255,9 @@ export class LunchRoomServer extends Server<RoomEnv> {
 					(this.room.snapshot.revision ?? this.room.snapshot.listVersion) + 1;
 				this.room.pendingStartId = null;
 				delete this.room.driveControl;
-				this.appendSystemEvent(
-					"draw-failed",
-					"추첨 준비가 중단됐습니다. 다시 시작해 주세요.",
-				);
+				this.appendSystemEvent("draw-failed", drawFailedMessage);
 				await this.save();
-				this.broadcastError(
-					"DRAW_INTERRUPTED",
-					"추첨 준비가 중단됐습니다. 다시 시작해 주세요.",
-				);
+				this.broadcastError("DRAW_INTERRUPTED", drawFailedMessage);
 			}
 			await this.coastOrphanedDrive();
 			await this.finishOverdueDraw();
@@ -1589,7 +1584,7 @@ export class LunchRoomServer extends Server<RoomEnv> {
 				await this.scheduleAlarm();
 				this.publish();
 			});
-		} catch {
+		} catch (error) {
 			await this.exclusive(async () => {
 				if (
 					(await this.expireIfNeeded()) ||
@@ -1597,26 +1592,24 @@ export class LunchRoomServer extends Server<RoomEnv> {
 					this.room.pendingStartId !== requestId
 				)
 					return;
+				console.error("Room draw failed", {
+					viewMode: drawInput.viewMode,
+					candidates: drawInput.candidates.length,
+					error,
+				});
 				this.room.pendingStartId = null;
 				delete this.room.driveControl;
 				this.room.snapshot.status = "waiting";
 				this.room.snapshot.revision =
 					(this.room.snapshot.revision ?? drawInput.listVersion) + 1;
-				this.appendSystemEvent(
-					"draw-failed",
-					"추첨에 실패했습니다. 다시 시작해 주세요.",
-				);
+				this.appendSystemEvent("draw-failed", drawFailedMessage);
 				try {
 					await this.save();
 				} catch {
 					// Keep the safe waiting state in memory. A later save retries it;
 					// a restart also recovers the durable fetching snapshot in onStart.
 				}
-				this.broadcastError(
-					"DRAW_FAILED",
-					"추첨 결과를 저장하지 못했습니다. 다시 연결해 상태를 확인해 주세요.",
-					requestId,
-				);
+				this.broadcastError("DRAW_FAILED", drawFailedMessage, requestId);
 				await this.scheduleAlarm();
 				this.publish();
 			});

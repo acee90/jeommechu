@@ -87,7 +87,8 @@
 		background: var(--card);
 	}
 	.lunch-room.room-live .pinball-body[data-result] .pinball-list ol {
-		max-height: 6.5rem;
+		/* Half of the next row shows that the list goes on. */
+		max-height: 7.75rem;
 	}
 	.lunch-room.room-live .room-primary-tabs {
 		position: sticky;
@@ -119,7 +120,7 @@
 		font-size: 15px;
 	}
 	.lunch-room.room-live .room-panel-heading > span {
-		font-size: 11px;
+		font-size: 12px;
 	}
 	.lunch-room.room-live .room-wheel-stage {
 		--room-wheel-height: clamp(144px, calc(100cqb - 100px), 340px);
@@ -170,7 +171,7 @@
 		font-size: 14px;
 	}
 	.lunch-room.room-live .room-feedback-heading > span {
-		font-size: 11px;
+		font-size: 12px;
 	}
 	.lunch-room.room-live
 		.room-draw-feedback[data-mode="results"]
@@ -195,7 +196,7 @@
 		padding-block-start: 0;
 	}
 	.lunch-room.room-live .room-feedback-list .room-feedback-delay {
-		font-size: 11px;
+		font-size: 12px;
 	}
 	.lunch-room.room-live .room-chat-panel {
 		position: relative;

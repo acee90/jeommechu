@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as wheel from "../src/lib/lunch";
 import { sampleLunchPlaces } from "../src/lib/lunch";
 import {
+	drawFailedMessage,
 	getEligibleRoomCandidates,
 	lunchRoomLimits,
 	parseRoomSnapshot,
@@ -2256,12 +2257,18 @@ describe("LunchRoomServer", () => {
 		entropy.mockResolvedValueOnce(
 			result as Awaited<ReturnType<typeof drawFromPreparedEntropy>>,
 		);
+		const failure = vi.spyOn(console, "error").mockImplementation(() => {});
 		await send(server, host, { type: "start", id: "invalid-result" });
 		await context.drain();
 		expect(latestSnapshot(host).snapshot.status).toBe("waiting");
 		expect(latestSnapshot(host).snapshot.history).toEqual([]);
 		expect(latestSnapshot(host).snapshot.draw).toBeNull();
 		expect(hasError(host, "DRAW_FAILED")).toBe(true);
+		expect(systemEvents(host, "draw-failed")[0].text).toBe(drawFailedMessage);
+		expect(failure).toHaveBeenCalledWith(
+			"Room draw failed",
+			expect.objectContaining({ error: expect.any(Error) }),
+		);
 		expect(systemEvents(host, "draw-failed")).toHaveLength(1);
 		await send(server, host, { type: "start", id: "invalid-result" });
 		expect(systemEvents(host, "draw-failed")).toHaveLength(1);

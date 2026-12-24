@@ -140,7 +140,7 @@
 }
 .room-roster-summary,
 .room-roster-note {
-	font-size: 11px;
+	font-size: 12px;
 	line-height: 1.6;
 	color: var(--muted);
 	margin: 5px 0;
@@ -182,12 +182,12 @@
 	overflow-wrap: anywhere;
 }
 .room-member-list small {
-	font-size: 10px;
+	font-size: 12px;
 	color: var(--muted);
 }
 .room-member-status {
 	flex-shrink: 0;
-	font-size: 10px;
+	font-size: 12px;
 	color: var(--muted);
 }
 .room-presence-dot {
@@ -416,7 +416,7 @@
 }
 .room-name-count {
 	align-self: center;
-	font-size: 10px;
+	font-size: 12px;
 	line-height: 1.5;
 	color: var(--muted);
 	font-variant-numeric: tabular-nums;
@@ -453,4 +453,11 @@
 	.room-composer-meta {
 		justify-content: flex-end;
 	}
+}
+.room-member-draw {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
 }

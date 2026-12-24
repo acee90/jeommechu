@@ -27,7 +27,8 @@ export function drawDetails(
 		const { width: w, height: h } = box;
 		const style = getComputedStyle(el);
 		if (el.matches(".ui-dialog-overlay")) {
-			pen(group).roundRect(x, y, w, h, 18).fill(style.backgroundColor);
+			// The canvas is already clipped to the board, square corners included.
+			pen(group).rect(x, y, w, h).fill(style.backgroundColor);
 			return;
 		}
 		if (el.matches(".picnic-sheet, .picnic-popup")) {
