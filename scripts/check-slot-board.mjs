@@ -272,7 +272,7 @@ try {
 	await guestResult.waitFor();
 	assert.equal(await guestResult.textContent(), winner);
 	assert.equal(await button(guest, "대기화면으로 이동").count(), 0);
-	assert.equal(await button(guest, "바로 다시 뽑기").count(), 0);
+	assert.equal(await button(guest, "다시 돌리기").count(), 0);
 	assert.equal(
 		await result.evaluate((el) => document.activeElement === el),
 		true,

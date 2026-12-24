@@ -10,6 +10,7 @@ export default function RoomResultActions({
 	onNext,
 	onRedraw,
 	redrawButtonProps,
+	redrawLabel = "다시 돌리기",
 }: {
 	disabled: boolean;
 	canRedraw: boolean;
@@ -18,6 +19,7 @@ export default function RoomResultActions({
 	onNext?: () => void;
 	onRedraw: () => void;
 	redrawButtonProps?: SpinButtonProps;
+	redrawLabel?: string;
 }) {
 	return (
 		<div className="room-result-actions flex flex-wrap justify-center gap-2">
@@ -45,7 +47,7 @@ export default function RoomResultActions({
 				onClick={onRedraw}
 				{...redrawButtonProps}
 			>
-				바로 다시 뽑기
+				{redrawLabel}
 			</Button>
 		</div>
 	);

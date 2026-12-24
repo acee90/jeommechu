@@ -198,7 +198,7 @@ export default function RoomLifecyclePanel({
 			stopOptionsMotion();
 		};
 	}
-	const [guestCandidatesOpen, setGuestCandidatesOpen] = useState(false);
+	const [candidatesOpen, setCandidatesOpen] = useState(false);
 	const phaseTitleRef = useRef<HTMLHeadingElement>(null);
 	const editorTitleRef = useRef<HTMLHeadingElement>(null);
 	const focusEditorRef = useRef(false);
@@ -231,7 +231,7 @@ export default function RoomLifecyclePanel({
 		prepareSwitchEditRef.current(revision);
 	}, [switchTarget, revision]);
 	useEffect(() => {
-		if (listScreen || !candidates.length) setGuestCandidatesOpen(false);
+		if (listScreen || !candidates.length) setCandidatesOpen(false);
 	}, [listScreen, candidates.length]);
 	const [discardOpen, setDiscardOpen] = useState(false);
 	const discardButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -760,6 +760,12 @@ export default function RoomLifecyclePanel({
 	}));
 
 	const pinballBoard = viewMode === "pinball" && !listScreen;
+	// Editing moves everyone to the editor, so a host first sees the same list as guests.
+	const opensEditor = isHost && (solo || !candidates.length);
+	const editBlocked =
+		locked ||
+		(phase !== "waiting" && !onEditResult) ||
+		Boolean(snapshot?.draw && room.votePendingDrawId === snapshot.draw.id);
 	const candidateTools = (
 		<div className="room-lifecycle-tools">
 			{!listScreen && snapshot && (isHost || candidates.length > 0) && (
@@ -768,29 +774,15 @@ export default function RoomLifecyclePanel({
 					variant="outline"
 					size="touch"
 					aria-describedby={`${id}-candidate-count`}
-					title={
-						isHost && onEditResult && !solo
-							? "투표를 마감하고 후보 편집"
-							: undefined
-					}
-					aria-expanded={isHost ? undefined : guestCandidatesOpen}
-					aria-controls={isHost ? undefined : `${id}-guest-candidates`}
-					aria-busy={editPending || undefined}
-					disabled={
-						isHost &&
-						(locked ||
-							(phase !== "waiting" && !onEditResult) ||
-							Boolean(
-								snapshot.draw && room.votePendingDrawId === snapshot.draw.id,
-							))
-					}
+					aria-expanded={opensEditor ? undefined : candidatesOpen}
+					aria-controls={opensEditor ? undefined : `${id}-candidates`}
+					aria-busy={(opensEditor && editPending) || undefined}
+					disabled={opensEditor && editBlocked}
 					onClick={
-						isHost
-							? openEditor
-							: () => setGuestCandidatesOpen(!guestCandidatesOpen)
+						opensEditor ? openEditor : () => setCandidatesOpen(!candidatesOpen)
 					}
 				>
-					{editPending ? (
+					{opensEditor && editPending ? (
 						<LoaderCircle
 							className="motion-safe:animate-spin"
 							aria-hidden="true"
@@ -855,14 +847,32 @@ export default function RoomLifecyclePanel({
 				</div>
 			)}
 
-			{!isHost && !listScreen && (
+			{!opensEditor && !listScreen && (
 				<section
-					id={`${id}-guest-candidates`}
+					id={`${id}-candidates`}
 					aria-label="후보 목록"
 					className="room-guest-candidates"
-					hidden={!guestCandidatesOpen}
+					hidden={!candidatesOpen}
 				>
-					{guestCandidatesOpen && renderCandidateList()}
+					{candidatesOpen && isHost && (
+						<div className="room-candidates-edit">
+							<p>
+								{onEditResult
+									? "편집을 시작하면 투표가 마감되고 모두 편집 화면으로 이동해요."
+									: "편집을 시작하면 모두 편집 화면으로 이동해요."}
+							</p>
+							<Button
+								variant="outline"
+								size="touch"
+								aria-busy={editPending || undefined}
+								disabled={editBlocked}
+								onClick={openEditor}
+							>
+								후보 편집
+							</Button>
+						</div>
+					)}
+					{candidatesOpen && renderCandidateList()}
 				</section>
 			)}
 			<datalist id={`${id}-categories`}>

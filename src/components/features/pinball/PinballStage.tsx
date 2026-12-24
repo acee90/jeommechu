@@ -32,6 +32,8 @@ import PinballCourse, { ballColor } from "./Course";
 import "./pinball.css";
 
 const Course = memo(PinballCourse);
+/** Narrowest board that fits a list of names beside the track. */
+const sideListWidth = 560;
 
 type Props = {
 	candidates: readonly LunchPlace[];
@@ -80,12 +82,25 @@ export default function PinballStage({
 	const bumpers = useRef<SVGGElement>(null);
 	const clockOffsetRef = useRef(clockOffset);
 	clockOffsetRef.current = clockOffset;
-	const [expanded, setExpanded] = useState(false);
+	const [wide, setWide] = useState(false);
+	const [toggled, setToggled] = useState<boolean>();
+	// Wide boards have room for the names beside the track.
+	const expanded = toggled ?? wide;
 	const rankingId = useId();
 	const rankingToggle = useRef<HTMLButtonElement>(null);
 	const rankingList = useRef<HTMLOListElement>(null);
 	const body = useRef<HTMLDivElement>(null);
 	const startedHere = useRef(false);
+	useLayoutEffect(() => {
+		const element = body.current;
+		if (!element) return;
+		const measure = () => setWide(element.clientWidth >= sideListWidth);
+		measure();
+		if (typeof ResizeObserver === "undefined") return;
+		const observer = new ResizeObserver(measure);
+		observer.observe(element);
+		return () => observer.disconnect();
+	}, []);
 	useEffect(() => {
 		if (!running) return;
 		revealInPane(body.current, reduced);
@@ -318,6 +333,7 @@ export default function PinballStage({
 				className="pinball-body"
 				ref={body}
 				data-result={ranking || (reduced && running) ? true : undefined}
+				data-side={(showCourse && wide && (!running || expanded)) || undefined}
 			>
 				{showCourse && (
 					<Course
@@ -329,6 +345,25 @@ export default function PinballStage({
 				)}
 				{!showCourse && winnerBar}
 
+				{showCourse && !running && candidates.length > 0 && (
+					<ul
+						className="pinball-legend"
+						aria-label="공 번호와 후보"
+						// biome-ignore lint/a11y/noNoninteractiveTabindex: A long legend scrolls and needs keyboard access.
+						tabIndex={0}
+					>
+						{candidates.slice(0, courseCount).map((candidate, index) => (
+							<li key={candidate.id}>
+								<i
+									style={{ backgroundColor: ballColor(displayNumbers[index]) }}
+								>
+									{displayNumbers[index]}
+								</i>
+								<span>{candidate.name}</span>
+							</li>
+						))}
+					</ul>
+				)}
 				{(ranking || running) && (
 					<section
 						className="pinball-list"
@@ -346,7 +381,7 @@ export default function PinballStage({
 									aria-label="실시간 순위"
 									aria-expanded={expanded}
 									aria-controls={rankingId}
-									onClick={() => setExpanded(!expanded)}
+									onClick={() => setToggled(!expanded)}
 								>
 									{leader && !winnerBar ? (
 										<>
@@ -387,7 +422,7 @@ export default function PinballStage({
 							id={rankingId}
 							onKeyDown={(event) => {
 								if (showCourse && expanded && event.key === "Escape") {
-									setExpanded(false);
+									setToggled(false);
 									rankingToggle.current?.focus();
 								}
 							}}

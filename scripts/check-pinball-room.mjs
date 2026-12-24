@@ -221,19 +221,27 @@ try {
 		});
 		const toggle = page.getByRole("button", { name: "실시간 순위" });
 		const list = page.getByRole("list", { name: "전체 후보 순위" });
-		assert.equal(await toggle.getAttribute("aria-expanded"), "false");
-		await toggle.focus();
-		await toggle.press("Enter");
+		// Wide boards open the names beside the track; narrow ones start folded.
+		const side = await page.locator(".pinball-body[data-side]").count();
+		assert.equal(
+			await toggle.getAttribute("aria-expanded"),
+			side ? "true" : "false",
+		);
+		if (!side) {
+			await toggle.focus();
+			await toggle.press("Enter");
+		}
 		await list.waitFor();
 		assert.equal(await list.getByRole("listitem").count(), candidates.length);
 		assert.ok(
-			await list.evaluate((ol) => {
-				const course = ol.closest(".pinball-body").querySelector(".course");
-				return (
-					ol.getBoundingClientRect().top >=
-					course.getBoundingClientRect().bottom
-				);
-			}),
+			await list.evaluate((ol, beside) => {
+				const course = ol
+					.closest(".pinball-body")
+					.querySelector(".course")
+					.getBoundingClientRect();
+				const names = ol.getBoundingClientRect();
+				return beside ? names.left >= course.right : names.top >= course.bottom;
+			}, side),
 		);
 		await list.press("Escape");
 		assert.ok(

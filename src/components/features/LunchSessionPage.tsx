@@ -141,6 +141,11 @@ export default function LunchSessionPage({
 	}, [boardVisible]);
 	const viewMode = getRoomDrawView(snapshot);
 	const viewLabel = drawViewLabels[viewMode];
+	// Another game starts from its top, not from the last game's result.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: A game change is the trigger.
+	useLayoutEffect(() => {
+		if (primaryColumnRef.current) primaryColumnRef.current.scrollTop = 0;
+	}, [viewMode]);
 	const serverDrive = displayedDraw?.drive;
 	const optimisticSpin =
 		localSpin &&
@@ -784,6 +789,11 @@ export default function LunchSessionPage({
 													view === "wheel" &&
 													!selectedDraw &&
 													room.serverNow() < (drive?.stopAt ?? Infinity)
+												}
+												driverName={
+													snapshot?.participants.find(
+														({ id }) => id === snapshot.driverId,
+													)?.name
 												}
 												onDrivePress={(redrawing) =>
 													drive

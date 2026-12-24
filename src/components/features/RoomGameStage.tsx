@@ -22,6 +22,7 @@ import { getSpinDeadline, type SpinDrive } from "@/lib/spinDrive";
 import DrawPresentationControls from "./DrawPresentationControls";
 import type { SpinAdjustment } from "./game-art/spin-motion";
 import { LunchWheel } from "./LunchWheel";
+import NextRoundButton from "./NextRoundButton";
 import {
 	type Control,
 	getWheelLabels,
@@ -38,6 +39,7 @@ import RoomExclusionPanel, {
 } from "./RoomExclusionPanel";
 import RoomResultActions from "./RoomResultActions";
 
+import SpinPower from "./SpinPower";
 import SlotMachine from "./slot/SlotMachine";
 import WinnerMapLinks from "./WinnerMapLinks";
 
@@ -56,6 +58,8 @@ type Props = Omit<FeedbackOptions, "draw"> & {
 	drive?: SpinDrive;
 	driveAdjustment?: SpinAdjustment;
 	canDrive?: boolean;
+	/** Who is spinning, for everyone else in the room. */
+	driverName?: string;
 	onDrivePress?: (redraw: boolean) => boolean;
 	onDriveRelease?: () => void;
 	showVoting?: boolean;
@@ -123,6 +127,7 @@ export default function RoomGameStage({
 	drive,
 	driveAdjustment,
 	canDrive = false,
+	driverName = "방장",
 	onDrivePress,
 	onDriveRelease,
 	showVoting = true,
@@ -211,13 +216,24 @@ export default function RoomGameStage({
 		draw && showVoting && canSpin && !voting.readOnly && canRedraw,
 	);
 	const showHoldHint = primarySpinInput || redrawSpinInput || redrawClosesVote;
-	const motionHint = showHoldHint && (
+	const motionHint = activeDrive ? (
+		<SpinPower
+			id={holdHintId}
+			drive={activeDrive}
+			mode={mode}
+			clockOffset={clockOffset}
+			driverName={hostCanDrive ? undefined : driverName}
+			reduced={reducedMotion}
+		/>
+	) : showHoldHint ? (
 		<p id={holdHintId} className={slot ? "slot-hold-hint" : "picnic-hold-hint"}>
 			{redrawClosesVote
-				? "다시 돌리면 투표가 마감돼요"
+				? isHost
+					? "대기화면으로 가거나 다시 돌리면 투표가 마감돼요"
+					: "다시 돌리면 투표가 마감돼요"
 				: "길게 누르거나 다시 누르면 더 빨라져요"}
 		</p>
-	);
+	) : null;
 	const slotReady = slot && hostCanStart && !draw;
 	const primaryButtonRef = wheel?.buttonRef;
 	useEffect(() => {
@@ -313,6 +329,13 @@ export default function RoomGameStage({
 				onRedraw={onRedraw}
 			/>
 		) : null;
+	const nextButton = wheel && result && showRedraw && isHost && (
+		<NextRoundButton
+			disabled={resultDisabled}
+			pending={nextPending}
+			onNext={onNext}
+		/>
+	);
 	const voteMotionRound =
 		result?.votes && voting.connected && !voting.readOnly && !reducedMotion
 			? draw?.id
@@ -395,6 +418,7 @@ export default function RoomGameStage({
 						)}
 						{draw && showRedraw && (
 							<RoomResultActions
+								redrawLabel="다시 경주하기"
 								canRedraw={canRedraw}
 								disabled={resultDisabled}
 								nextPending={nextPending}
@@ -430,6 +454,7 @@ export default function RoomGameStage({
 							holdHint={motionHint}
 							drawButtonProps={spinButtonProps}
 							countdown={countdown}
+							nextButton={nextButton}
 							canReplay={Boolean(result && showRedraw)}
 							result={result}
 							resultLinks={mapLinks}
@@ -589,38 +614,45 @@ export default function RoomGameStage({
 				{!wheel && mapLinks}
 				{!wheel && details}
 				{wheel && !canSpin && !result && (
-					<div className="picnic-spin-footer">
-						<p className="picnic-wait">
-							{phase === "idle" ? "추첨을 기다리는 중" : caption}
-						</p>
+					<div className="picnic-spin-footer" data-viewer>
+						{activeDrive ? (
+							motionHint
+						) : (
+							<p className="picnic-wait">
+								{phase === "idle" ? "추첨을 기다리는 중" : caption}
+							</p>
+						)}
 					</div>
 				)}
 				{wheel && canSpin && !voting.readOnly && (
 					<div className="picnic-spin-footer">
-						<Button
-							size="touch"
-							ref={wheel.buttonRef}
-							id={wheel.buttonId}
-							className="touch-none select-none"
-							disabled={spinDisabled}
-							aria-describedby={
-								[wheel.errorId, showHoldHint && holdHintId]
-									.filter(Boolean)
-									.join(" ") || undefined
-							}
-							aria-label={!result ? label : undefined}
-							aria-busy={busy || undefined}
-							{...spinButtonProps}
-						>
-							{busy
-								? caption
-								: (!result && wheel.candidates.length === 1) ||
-										(result && !canDriveRedraw && canRedraw)
-									? "마지막 후보 확정"
-									: result
-										? "다시 돌리기"
-										: "룰렛 돌리기"}
-						</Button>
+						<div className="spin-actions">
+							{nextButton}
+							<Button
+								size="touch"
+								ref={wheel.buttonRef}
+								id={wheel.buttonId}
+								className="spin-action touch-none select-none"
+								disabled={spinDisabled}
+								aria-describedby={
+									[wheel.errorId, showHoldHint && holdHintId]
+										.filter(Boolean)
+										.join(" ") || undefined
+								}
+								aria-label={!result ? label : undefined}
+								aria-busy={busy || undefined}
+								{...spinButtonProps}
+							>
+								{busy
+									? caption
+									: (!result && wheel.candidates.length === 1) ||
+											(result && !canDriveRedraw && canRedraw)
+										? "마지막 후보 확정"
+										: result
+											? "다시 돌리기"
+											: "룰렛 돌리기"}
+							</Button>
+						</div>
 						{motionHint}
 					</div>
 				)}

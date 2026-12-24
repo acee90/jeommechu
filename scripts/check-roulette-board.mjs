@@ -443,6 +443,7 @@ try {
 		console.log(`${width}px passed (board height: ${idleHeight}px)`);
 	}
 	await page.getByRole("button", { name: "후보", exact: true }).click();
+	await page.getByRole("button", { name: "후보 편집", exact: true }).click();
 	await page
 		.getByRole("alertdialog")
 		.getByRole("button", { name: "투표 마감 후 편집" })

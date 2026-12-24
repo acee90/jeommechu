@@ -1,0 +1,81 @@
+.spin-power {
+	display: grid;
+	justify-items: center;
+	gap: 6px;
+	inline-size: min(100%, 280px);
+	margin-inline: auto;
+}
+.spin-power-track {
+	inline-size: min(100%, 200px);
+	block-size: 8px;
+	overflow: hidden;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--line), var(--ink) 8%);
+}
+.spin-power-fill {
+	display: block;
+	block-size: 100%;
+	border-radius: inherit;
+	background: var(--brand-orange);
+	transform: scaleX(0);
+	transform-origin: left;
+}
+.spin-power p {
+	max-inline-size: 100%;
+	margin: 0;
+	overflow: hidden;
+	color: var(--muted);
+	font-size: 13px;
+	line-height: 1.4;
+	text-align: center;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.spin-power[data-held] p {
+	color: var(--ink);
+	font-weight: 750;
+}
+.slot-machine > .spin-power {
+	margin-block-start: 10px;
+}
+/* The spin button keeps its place when the way back to waiting joins it. */
+.spin-actions:has(> .spin-next-round) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+	align-items: center;
+	gap: 8px;
+	inline-size: 100%;
+}
+.spin-actions > .spin-next-round {
+	grid-column: 1;
+	justify-self: end;
+	min-inline-size: 0;
+	padding-inline: 12px;
+}
+.spin-actions:has(> .spin-next-round) > .spin-action {
+	grid-column: 2;
+}
+@media (max-width: 359px) {
+	.spin-actions:has(> .spin-next-round) {
+		grid-template-columns: minmax(0, 1fr);
+		justify-items: center;
+	}
+	.spin-actions > .spin-next-round {
+		grid-row: 2;
+		justify-self: center;
+	}
+	.spin-actions:has(> .spin-next-round) > .spin-action {
+		grid-column: 1;
+	}
+}
+/* Same height as the hint it replaces, so the held button never moves. */
+.picnic-spin-footer .spin-power {
+	gap: 2px;
+}
+.picnic-spin-footer .spin-power-track {
+	block-size: 6px;
+}
+.picnic-spin-footer > :is(.picnic-hold-hint, .spin-power) {
+	box-sizing: border-box;
+	min-block-size: 28px;
+}
