@@ -363,7 +363,12 @@ export function useSlotReel(next: SlotState) {
 							layout();
 						else updateSheet();
 						boardWidth = width;
-						cabinetTop = cabinet.offsetTop;
+						if (cabinet.offsetTop !== cabinetTop) {
+							// Folding the controls moves the cabinet; repaint before this frame shows.
+							cabinetTop = cabinet.offsetTop;
+							cancelAnimationFrame(raf);
+							frame();
+						}
 					});
 		sizes?.observe(cabinet);
 		sizes?.observe(drum);

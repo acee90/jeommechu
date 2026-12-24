@@ -256,6 +256,10 @@
 		min-inline-size: 44px;
 		padding-inline: 0;
 	}
+	/* The option row slides out from under the title. Clip keeps sticky footers working. */
+	.room-lifecycle-panel .room-draw-panel {
+		overflow: clip;
+	}
 	/* Occasional controls stay folded so the board starts right below its title. */
 	.room-lifecycle-panel:not([data-options-open])
 	:is(.picnic-options, .picnic-sound) {

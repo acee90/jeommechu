@@ -9,6 +9,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/ui/button";
 import type { useDrawSound } from "@/hooks/useDrawPresentation";
 import { type FeedbackOptions, useRoomFeedback } from "@/hooks/useRoomFeedback";
@@ -237,13 +238,14 @@ export default function RoomGameStage({
 	useLayoutEffect(() => {
 		const el = frame.current;
 		if (!el || slot) return;
+		const bar = el.querySelector<HTMLElement>(":scope > .picnic-options");
+		const isFolded = () => Boolean(bar && !bar.offsetHeight);
 		function measure() {
 			if (!el?.clientWidth || !el.clientHeight) return;
 			const width = el.clientWidth,
 				height = el.clientHeight;
 			const mainHeight = main.current?.clientHeight || height;
-			const bar = el.querySelector<HTMLElement>(":scope > .picnic-options");
-			const toolbar = !bar || bar.offsetHeight > 0;
+			const toolbar = !isFolded();
 			setSize((current) =>
 				current.width === width &&
 				current.height === height &&
@@ -258,10 +260,16 @@ export default function RoomGameStage({
 			window.addEventListener("resize", measure);
 			return () => window.removeEventListener("resize", measure);
 		}
-		const observer = new ResizeObserver(measure);
+		let folded = isFolded();
+		const observer = new ResizeObserver(() => {
+			const next = isFolded();
+			// Draw a folded or unfolded board in the same frame as its new layout.
+			if (next !== folded) flushSync(measure);
+			else measure();
+			folded = next;
+		});
 		observer.observe(el);
 		if (main.current) observer.observe(main.current);
-		const bar = el.querySelector(":scope > .picnic-options");
 		if (bar) observer.observe(bar);
 		return () => observer.disconnect();
 	}, [slot]);
