@@ -29,27 +29,10 @@
 	inline-size: min(100%, 500px);
 	margin-inline: auto;
 }
+/* Only the board surface fills the panel; the machine keeps its size. */
 @media (min-width: 901px) {
-	/* The board surface reaches the panel's edge below the machine too. */
 	.room-draw-panel .slot-stage {
 		min-block-size: calc(var(--room-pane, 0px) - 64px);
-	}
-	.room-draw-panel .slot-machine {
-		inline-size: min(100%, 640px);
-		/* Leaves the vote buttons under the machine on screen. */
-		--row: clamp(
-			min(11cqi, 4.125rem),
-			calc((100dvh - 566px) / 3),
-			min(20cqi, 9rem)
-		);
-	}
-	/* Alone there is no vote below, so the machine takes the whole panel. */
-	.room-draw-panel .slot-machine:not([data-voting]) {
-		--row: clamp(
-			min(11cqi, 4.125rem),
-			calc((var(--room-pane, 0px) - 300px) / 3),
-			min(20cqi, 9rem)
-		);
 	}
 }
 /* Gold is the win signal: keep it off until the reel has a winner. */
@@ -188,11 +171,6 @@
 	letter-spacing: -0.035em;
 	word-break: keep-all;
 	overflow-wrap: anywhere;
-}
-@media (min-width: 901px) {
-	.slot-name {
-		font-size: clamp(1.0625rem, 4.8cqi, 2.125rem);
-	}
 }
 /* The result reads as one name, with its neighbours stepping back. */
 .slot-machine[data-phase="done"] .slot-row[aria-hidden] > * {

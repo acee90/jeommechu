@@ -155,13 +155,10 @@ export function stageLayout(
 	const top = small ? 8 : 11;
 	// Narrow screens fold the 48px row of controls above the wheel.
 	const folded = toolbar ? 0 : 48;
-	const wheelSide = Math.max(
-		1,
-		Math.min(width, height - 61 + folded, toolbar ? 640 : 480),
-	);
+	const wheelSide = Math.max(1, Math.min(width, height - 61 + folded, 480));
 	const heroWidth = Math.min(
 		width - (small ? 24 : 48),
-		continuous ? Math.min(wheelSide * 0.81, 389) : 568,
+		continuous ? wheelSide * 0.81 : 568,
 	);
 	const heroHeight = Math.min(continuous ? 116 : 164, heroWidth * 0.46);
 	const ticketTop = (continuous ? 132 : small ? 70 : 78) - folded;
