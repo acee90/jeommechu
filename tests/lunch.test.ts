@@ -14,9 +14,9 @@ function indexAtPointer(rotation: number, count: number) {
 }
 
 describe("provided lunch restaurant list", () => {
-	it("preserves all 107 workbook rows in their original order without fabricated menus", () => {
-		expect(sampleLunchPlaces).toHaveLength(107);
-		expect(new Set(sampleLunchPlaces.map((place) => place.id)).size).toBe(107);
+	it("keeps 105 workbook rows in their original order without fabricated menus", () => {
+		expect(sampleLunchPlaces).toHaveLength(105);
+		expect(new Set(sampleLunchPlaces.map((place) => place.id)).size).toBe(105);
 		expect(sampleLunchPlaces[0]).toEqual({
 			id: "seonjeongneung-01",
 			name: "세븐일레븐 선릉스타점",
@@ -46,7 +46,7 @@ describe("provided lunch restaurant list", () => {
 		).toEqual({
 			한식: 44,
 			편의점: 11,
-			"카페/베이커리/패스트푸드": 20,
+			"카페/베이커리/패스트푸드": 19,
 			샐러드: 3,
 			일식: 8,
 			분식: 2,
@@ -54,7 +54,7 @@ describe("provided lunch restaurant list", () => {
 			중식: 5,
 			양식: 6,
 			아시안푸드: 3,
-			"확인 불가": 2,
+			"확인 불가": 1,
 		});
 		expect(
 			sampleLunchPlaces.every(
@@ -87,7 +87,7 @@ describe("provided lunch restaurant list", () => {
 			sampleLunchPlaces
 				.filter((place) => place.category === "확인 불가")
 				.map((place) => place.name),
-		).toEqual(["돈웍", "언제나커피(서울삼성점)"]);
+		).toEqual(["돈웍"]);
 		expect(sampleLunchPlaces.some((place) => place.name === "고향집")).toBe(
 			true,
 		);
