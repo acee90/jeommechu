@@ -747,6 +747,52 @@ describe("shared cursors", () => {
 		expect(cursorsOf(host).at(-1)).toMatchObject({ x: 1 });
 	});
 
+	it("relays reactions with their own limit, only to tabs that know them", async () => {
+		const { server, context } = await room(false, true);
+		const host = await connect(server, context, "방장", hostToken);
+		const oldTab = await connect(server, context, "준호");
+		const guest = await connect(server, context, "민지");
+		await send(server, host, {
+			type: "cursor-watch",
+			enabled: true,
+			effects: true,
+		});
+		await send(server, oldTab, { type: "cursor-watch", enabled: true });
+		const stored = structuredClone([...context.storage.values]);
+		await send(server, guest, {
+			...at(0.5),
+			kind: "say",
+			text: "  국밥\n\u202e가자 ",
+		});
+		expect(cursorsOf(host)).toEqual([
+			{
+				...at(0.5),
+				kind: "say",
+				text: "국밥 가자",
+				participantId: guest.state?.participant?.id,
+			},
+		]);
+		for (let index = 0; index < 30; index++)
+			await send(server, guest, { ...at(0.5), kind: "firework" });
+		expect(cursorsOf(host)).toHaveLength(8);
+		await send(server, guest, at(0.1));
+		expect(cursorsOf(host)).toHaveLength(9);
+		expect(cursorsOf(oldTab)).toHaveLength(1);
+		expect([...context.storage.values]).toEqual(stored);
+	});
+
+	it.each([
+		{ kind: "say", text: " " },
+		{ kind: "say", text: "가".repeat(41) },
+		{ kind: "say" },
+		{ kind: "unknown" },
+	])("rejects the reaction %j", async (effect) => {
+		const { server, context } = await room(false, true);
+		const guest = await connect(server, context, "민지");
+		await send(server, guest, { ...at(0.5), ...effect });
+		expect(hasError(guest, "INVALID_MESSAGE")).toBe(true);
+	});
+
 	it("rejects positions outside the game panel", async () => {
 		const { server, context } = await room(false, true);
 		const host = await connect(server, context, "방장", hostToken);

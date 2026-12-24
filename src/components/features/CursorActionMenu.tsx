@@ -1,0 +1,358 @@
+import { SendHorizontal } from "lucide-react";
+import {
+	type CSSProperties,
+	type RefObject,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
+import { createPortal } from "react-dom";
+import { Button } from "@/components/ui/button";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import type { DrawView } from "@/lib/drawView";
+import {
+	maxSayLength,
+	normalizeSay,
+	type RoomEffect,
+	type RoomEffectKind,
+} from "@/lib/roomCursor";
+import { boardSelectors, findCursorPanel, locateCursor } from "./cursorArea";
+import "./cursor-action-menu.css";
+
+/** Where the menu opened: on the page, and as a position every screen shares. */
+type Spot = {
+	key: number;
+	left: number;
+	top: number;
+	at: { x: number; y: number };
+	/** Only for keyboard use; after a click it would just draw a focus ring. */
+	returnFocus: Element | null;
+};
+
+const actions: { kind: RoomEffectKind; icon: string; label: string }[] = [
+	{ kind: "say", icon: "💬", label: "한마디" },
+	{ kind: "firework", icon: "🎉", label: "폭죽" },
+	{ kind: "drumroll", icon: "🥁", label: "두구두구" },
+	{ kind: "clap", icon: "👏", label: "박수" },
+	{ kind: "please", icon: "🙏", label: "제발" },
+	{ kind: "laugh", icon: "😂", label: "웃음" },
+];
+const longPressMs = 500;
+const pressDistance = 10;
+/** Half of the menu, or of the message box, plus a gap to the screen edge. */
+const menuReach = 128;
+const sayReach = 156;
+
+function keepInside(position: number, size: number, reach: number) {
+	return Math.max(
+		Math.min(reach, size / 2),
+		Math.min(position, size - Math.min(reach, size / 2)),
+	);
+}
+
+/** A round menu of reactions, opened by right-click, the menu key or a long touch. */
+export default function CursorActionMenu({
+	layer,
+	view,
+	onReact,
+	onInteract,
+}: {
+	layer: RefObject<HTMLElement | null>;
+	view: DrawView;
+	onReact: (effect: RoomEffect) => void;
+	onInteract?: () => void;
+}) {
+	const [menu, setMenu] = useState<Spot | null>(null);
+	const [saying, setSaying] = useState<Spot | null>(null);
+	const [text, setText] = useState("");
+	const sequence = useRef(0);
+	const interact = useRef(onInteract);
+	useLayoutEffect(() => {
+		interact.current = onInteract;
+	});
+
+	useEffect(() => {
+		const parent = layer.current?.parentElement;
+		if (!parent) return;
+		const panel = findCursorPanel(parent);
+		let press: { id: number; x: number; y: number } | null = null;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		let openedByPress = false;
+		function open(
+			point: { clientX: number; clientY: number },
+			keyboard = false,
+		) {
+			const at = locateCursor(panel, view, point);
+			if (!at) return false;
+			interact.current?.();
+			setSaying(null);
+			setMenu({
+				key: ++sequence.current,
+				left: point.clientX,
+				top: point.clientY,
+				at,
+				returnFocus: keyboard ? document.activeElement : null,
+			});
+			return true;
+		}
+		/** Touches on controls keep their own long press, such as spinning faster. */
+		function onBoard(target: EventTarget | null) {
+			return (
+				target instanceof Element &&
+				Boolean(target.closest(boardSelectors[view])) &&
+				!target.closest("button, a, input, textarea, [data-hit]")
+			);
+		}
+		/** Lifting the finger clicks whatever part of the new menu is under it. */
+		function swallow(event: MouseEvent) {
+			event.preventDefault();
+			event.stopPropagation();
+			stopIgnoring();
+		}
+		function stopIgnoring() {
+			window.removeEventListener("click", swallow, true);
+			window.removeEventListener("pointerdown", stopIgnoring, true);
+		}
+		function ignoreLift() {
+			window.addEventListener("click", swallow, true);
+			window.addEventListener("pointerdown", stopIgnoring, true);
+		}
+		function cancel() {
+			clearTimeout(timer);
+			press = null;
+		}
+		function down(event: PointerEvent) {
+			cancel();
+			openedByPress = false;
+			if (
+				event.pointerType !== "touch" ||
+				!event.isPrimary ||
+				!onBoard(event.target)
+			)
+				return;
+			const { clientX, clientY } = event;
+			press = { id: event.pointerId, x: clientX, y: clientY };
+			timer = setTimeout(() => {
+				press = null;
+				openedByPress = open({ clientX, clientY });
+				if (openedByPress) ignoreLift();
+			}, longPressMs);
+		}
+		function move(event: PointerEvent) {
+			if (
+				press?.id === event.pointerId &&
+				Math.hypot(event.clientX - press.x, event.clientY - press.y) >
+					pressDistance
+			)
+				cancel();
+		}
+		function context(event: MouseEvent) {
+			if (event.defaultPrevented || !(event.target instanceof Element)) return;
+			if ((event as PointerEvent).pointerType === "touch") {
+				// Android reports a long touch here too, sometimes before our timer.
+				if (!onBoard(event.target)) return;
+				cancel();
+				if (!openedByPress && open(event)) {
+					openedByPress = true;
+					ignoreLift();
+				}
+				if (openedByPress) event.preventDefault();
+				return;
+			}
+			if (
+				(event.button === 2 && event.shiftKey) ||
+				event.target.closest("input, textarea, a") ||
+				document.getSelection()?.toString()
+			)
+				return;
+			const keyboard =
+				event.button !== 2 && !(event as PointerEvent).pointerType;
+			if (open(event, keyboard)) event.preventDefault();
+		}
+		panel.addEventListener("pointerdown", down);
+		panel.addEventListener("pointermove", move);
+		panel.addEventListener("pointerup", cancel);
+		panel.addEventListener("pointercancel", cancel);
+		panel.addEventListener("contextmenu", context);
+		return () => {
+			cancel();
+			stopIgnoring();
+			panel.removeEventListener("pointerdown", down);
+			panel.removeEventListener("pointermove", move);
+			panel.removeEventListener("pointerup", cancel);
+			panel.removeEventListener("pointercancel", cancel);
+			panel.removeEventListener("contextmenu", context);
+		};
+	}, [layer, view]);
+
+	const chosen = useRef<RoomEffectKind | null>(null);
+	function choose(kind: RoomEffectKind) {
+		if (!menu) return;
+		chosen.current = kind;
+		if (kind === "say") {
+			setText("");
+			setSaying(menu);
+		} else onReact({ kind, ...menu.at });
+	}
+	function focusBack(spot: Spot) {
+		if (spot.returnFocus instanceof HTMLElement)
+			spot.returnFocus.focus({ preventScroll: true });
+	}
+	const message = normalizeSay(text);
+
+	if (!menu && !saying) return null;
+	// Outside the panel, so using these never counts as pointing at the game.
+	return createPortal(
+		<>
+			{menu && (
+				<DropdownMenu
+					key={`menu-${menu.key}`}
+					open
+					modal={false}
+					onOpenChange={(open) => {
+						if (!open) setMenu(null);
+					}}
+				>
+					<DropdownMenuTrigger asChild>
+						<span
+							className="cursor-menu-anchor"
+							style={{
+								left: keepInside(menu.left, window.innerWidth, menuReach),
+								top: keepInside(menu.top, window.innerHeight, menuReach),
+							}}
+						/>
+					</DropdownMenuTrigger>
+					<DropdownMenuContent
+						className="cursor-menu"
+						aria-label="반응 남기기"
+						aria-labelledby={undefined}
+						align="center"
+						sideOffset={-120}
+						avoidCollisions={false}
+						loop
+						onContextMenu={(event) => event.preventDefault()}
+						onClick={(event) => {
+							if (event.target === event.currentTarget) setMenu(null);
+						}}
+						onKeyDown={(event) => {
+							const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+							if (!step) return;
+							event.preventDefault();
+							const items = [
+								...event.currentTarget.querySelectorAll<HTMLElement>(
+									"[role=menuitem]",
+								),
+							];
+							const index = items.indexOf(
+								document.activeElement as HTMLElement,
+							);
+							const next =
+								index < 0 ? 0 : (index + step + items.length) % items.length;
+							items[next].focus();
+						}}
+						onCloseAutoFocus={(event) => {
+							event.preventDefault();
+							const kind = chosen.current;
+							chosen.current = null;
+							if (
+								kind !== "say" &&
+								(!document.activeElement ||
+									document.activeElement === document.body)
+							)
+								focusBack(menu);
+						}}
+					>
+						{actions.map(({ kind, icon, label }, index) => (
+							<DropdownMenuItem
+								key={kind}
+								className="cursor-menu-item"
+								style={
+									{
+										"--angle": `${(index * 360) / actions.length - 90}deg`,
+									} as CSSProperties
+								}
+								onSelect={() => choose(kind)}
+							>
+								<span className="cursor-menu-icon" aria-hidden="true">
+									{icon}
+								</span>
+								{label}
+							</DropdownMenuItem>
+						))}
+					</DropdownMenuContent>
+				</DropdownMenu>
+			)}
+			{saying && (
+				<form
+					key={`say-${saying.key}`}
+					className="cursor-say"
+					aria-label="한마디 남기기"
+					style={{
+						left: keepInside(saying.left, window.innerWidth, sayReach),
+						// The upper part of a phone stays visible above its keyboard.
+						top: Math.min(
+							keepInside(saying.top, window.innerHeight, 40),
+							window.matchMedia("(pointer: coarse)").matches
+								? window.innerHeight * 0.35
+								: Infinity,
+						),
+					}}
+					onSubmit={(event) => {
+						event.preventDefault();
+						if (!message) return;
+						onReact({ kind: "say", ...saying.at, text: message });
+						setSaying(null);
+						focusBack(saying);
+					}}
+					onKeyDown={(event) => {
+						if (event.nativeEvent.isComposing) {
+							// Enter only finishes the Korean syllable here.
+							if (event.key === "Enter") event.preventDefault();
+							return;
+						}
+						if (event.key !== "Escape") return;
+						event.stopPropagation();
+						setSaying(null);
+						focusBack(saying);
+					}}
+					onBlur={(event) => {
+						// Switching browser tabs keeps the draft; moving on closes it.
+						if (
+							document.hasFocus() &&
+							!event.currentTarget.contains(event.relatedTarget)
+						)
+							setSaying(null);
+					}}
+				>
+					<Input
+						autoFocus
+						value={text}
+						maxLength={maxSayLength}
+						aria-label="한마디"
+						placeholder="5초 뒤 사라져요"
+						autoComplete="off"
+						enterKeyHint="send"
+						onChange={(event) => setText(event.target.value)}
+					/>
+					<Button
+						type="submit"
+						size="icon"
+						className="cursor-say-send"
+						aria-label="한마디 남기기"
+						disabled={!message}
+					>
+						<SendHorizontal size={18} aria-hidden="true" />
+					</Button>
+				</form>
+			)}
+		</>,
+		document.body,
+	);
+}

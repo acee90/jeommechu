@@ -512,7 +512,8 @@ function RoomChatPanelContent({
 							/>
 						</div>
 						<p id={`${id}-cursors-note`} className="room-roster-note">
-							끄면 내 커서도 다른 사람에게 보이지 않아요.
+							게임 화면을 오른쪽 클릭하거나 게임판을 길게 누르면 한마디·폭죽
+							같은 반응을 남길 수 있어요. 끄면 커서와 반응이 서로 보이지 않아요.
 						</p>
 						{isHost && members.some((member) => !member.isHost) && (
 							<div className="room-member-option">

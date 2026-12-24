@@ -7,17 +7,24 @@ import {
 } from "react";
 import type { useLunchRoom } from "@/hooks/useLunchRoom";
 import type { DrawView } from "@/lib/drawView";
-import { cursorIntervalMs, type RoomCursor } from "@/lib/roomCursor";
+import {
+	cursorIntervalMs,
+	isRoomEffect,
+	type RoomEffect,
+	type RoomPointer,
+} from "@/lib/roomCursor";
+import CursorActionMenu from "./CursorActionMenu";
+import CursorEffects, { useCursorEffects } from "./CursorEffects";
 import {
 	type CursorArea,
 	findCursorArea,
-	toFraction,
+	findCursorPanel,
+	locateCursor,
 	toPixel,
 } from "./cursorArea";
 import "./shared-cursors.css";
 
-type Point = Exclude<RoomCursor, { kind: "leave" }>;
-type Shown = Point & { taps: number };
+type Shown = RoomPointer & { taps: number };
 type Room = Pick<
 	ReturnType<typeof useLunchRoom>,
 	"snapshot" | "self" | "connection" | "sendCursor" | "watchCursors"
@@ -29,20 +36,19 @@ const touchMs = 1600;
 const tapDistance = 10;
 const arrowWidth = 16;
 
-function findPanel(parent: HTMLElement) {
-	return parent.closest<HTMLElement>(".room-lifecycle-panel") ?? parent;
-}
-
-/** Shows other participants' pointers over the game panel. Never takes input itself. */
+/** Shows everyone's pointers and reactions over the game panel. The layer itself never takes input. */
 export default function SharedCursors({
 	room,
 	view,
 	busy = false,
+	onInteract,
 }: {
 	room: Room;
 	view: DrawView;
 	/** During a draw, resting pointers clear off the board sooner. */
 	busy?: boolean;
+	/** The reaction menu took focus, so a finished draw must not steal it. */
+	onInteract?: () => void;
 }) {
 	const layer = useRef<HTMLDivElement>(null);
 	const [cursors, setCursors] = useState<Record<string, Shown>>({});
@@ -63,7 +69,7 @@ export default function SharedCursors({
 	const measure = useCallback(() => {
 		const element = layer.current;
 		const parent = element?.parentElement;
-		const panel = parent && findPanel(parent);
+		const panel = parent && findCursorPanel(parent);
 		const next = panel ? findCursorArea(panel, view) : null;
 		if (element && parent && panel) {
 			const outer = panel.getBoundingClientRect();
@@ -85,10 +91,11 @@ export default function SharedCursors({
 		if (!parent || typeof ResizeObserver === "undefined") return;
 		const observer = new ResizeObserver(() => measure());
 		observer.observe(parent);
-		observer.observe(findPanel(parent));
+		observer.observe(findCursorPanel(parent));
 		return () => observer.disconnect();
 	}, [measure]);
 
+	const { effects, addEffect, clearEffects } = useCursorEffects(busy);
 	const busyRef = useRef(busy);
 	useEffect(() => {
 		busyRef.current = busy;
@@ -106,6 +113,10 @@ export default function SharedCursors({
 		const stop = watch.current((id, cursor) => {
 			if (cursor.kind === "leave") {
 				remove(id);
+				return;
+			}
+			if (isRoomEffect(cursor)) {
+				addEffect(id, cursor);
 				return;
 			}
 			clearTimeout(timers.get(id));
@@ -128,25 +139,21 @@ export default function SharedCursors({
 			stop();
 			for (const timer of timers.values()) clearTimeout(timer);
 			setCursors({});
+			clearEffects();
 		};
-	}, [connected]);
+	}, [connected, addEffect, clearEffects]);
 
 	useEffect(() => {
 		const parent = layer.current?.parentElement;
 		if (!parent || !connected || !hasAudience) return;
-		const host = findPanel(parent);
+		const host = findCursorPanel(parent);
 		let inside = false;
 		let sentAt = -Infinity;
-		let next: Point | null = null;
+		let next: RoomPointer | null = null;
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let press: { id: number; x: number; y: number } | null = null;
 		function locate(event: PointerEvent) {
-			const area = host && findCursorArea(host, view);
-			if (!host || !area) return null;
-			const origin = host.getBoundingClientRect();
-			const x = toFraction(area.x, event.clientX - origin.left);
-			const y = toFraction(area.y, event.clientY - origin.top);
-			return x === null || y === null ? null : { x, y };
+			return locateCursor(host, view, event);
 		}
 		function flush() {
 			timer = undefined;
@@ -178,9 +185,10 @@ export default function SharedCursors({
 			);
 		}
 		function down(event: PointerEvent) {
-			press = event.isPrimary
-				? { id: event.pointerId, x: event.clientX, y: event.clientY }
-				: null;
+			press =
+				event.isPrimary && event.button === 0
+					? { id: event.pointerId, x: event.clientX, y: event.clientY }
+					: null;
 		}
 		// A scroll ends in pointercancel, so only real taps reach pointerup.
 		function up(event: PointerEvent) {
@@ -219,41 +227,77 @@ export default function SharedCursors({
 	}, [connected, hasAudience, view]);
 
 	const members = room.snapshot?.members ?? participants;
+	const colorOf = (id: string) =>
+		Math.max(
+			0,
+			members.findIndex((member) => member.id === id),
+		) % colorCount;
+	const lastSaid = [...effects]
+		.reverse()
+		.find((effect) => effect.kind === "say" && effect.participantId !== selfId);
+	const author = participants.find(({ id }) => id === lastSaid?.participantId);
+	function react(effect: RoomEffect) {
+		if (!selfId) return;
+		addEffect(selfId, effect);
+		sendCursor(effect);
+	}
 	return (
-		<div ref={layer} className="shared-cursors" aria-hidden="true">
-			{participants.map(({ id, name }) => {
-				const cursor = cursors[id];
-				if (!area || !cursor || id === selfId) return null;
-				const x = Math.min(
-					toPixel(area.x, cursor.x),
-					area.x.panelEnd - arrowWidth,
-				);
-				const y = toPixel(area.y, cursor.y);
-				const index = members.findIndex((member) => member.id === id);
-				return (
-					<div
-						key={id}
-						className="shared-cursor"
-						data-kind={cursor.kind}
-						data-color={Math.max(0, index) % colorCount}
-						data-flip={x > area.x.panelEnd * 0.7 || undefined}
-						style={{
-							transform: `translate(${x}px, ${y}px)`,
-						}}
-					>
-						{cursor.taps > 0 && (
-							<span key={cursor.taps} className="shared-cursor-tap" />
-						)}
-						{cursor.kind !== "touch" && (
-							<svg viewBox="0 0 16 18" width="16" height="18">
-								<title>{name}</title>
-								<path d="M1 1 15 9 8.5 10.5 5.5 17Z" />
-							</svg>
-						)}
-						<span className="shared-cursor-name">{name}</span>
-					</div>
-				);
-			})}
-		</div>
+		<>
+			<div ref={layer} className="shared-cursors" aria-hidden="true">
+				{area && (
+					<CursorEffects
+						effects={effects}
+						area={area}
+						participants={participants}
+						colorOf={colorOf}
+					/>
+				)}
+				{participants.map(({ id, name }) => {
+					const cursor = cursors[id];
+					if (!area || !cursor || id === selfId) return null;
+					const x = Math.min(
+						toPixel(area.x, cursor.x),
+						area.x.panelEnd - arrowWidth,
+					);
+					const y = toPixel(area.y, cursor.y);
+					return (
+						<div
+							key={id}
+							className="shared-cursor"
+							data-kind={cursor.kind}
+							data-color={colorOf(id)}
+							data-flip={x > area.x.panelEnd * 0.7 || undefined}
+							style={{
+								transform: `translate(${x}px, ${y}px)`,
+							}}
+						>
+							{cursor.taps > 0 && (
+								<span key={cursor.taps} className="shared-cursor-tap" />
+							)}
+							{cursor.kind !== "touch" && (
+								<svg viewBox="0 0 16 18" width="16" height="18">
+									<title>{name}</title>
+									<path d="M1 1 15 9 8.5 10.5 5.5 17Z" />
+								</svg>
+							)}
+							<span className="shared-cursor-name">{name}</span>
+						</div>
+					);
+				})}
+			</div>
+			<output className="sr-only">
+				{lastSaid?.kind === "say" &&
+					author &&
+					`${author.name}: ${lastSaid.text}`}
+			</output>
+			{connected && selfId && (
+				<CursorActionMenu
+					layer={layer}
+					view={view}
+					onReact={react}
+					onInteract={onInteract}
+				/>
+			)}
+		</>
 	);
 }

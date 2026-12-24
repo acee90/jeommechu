@@ -27,7 +27,13 @@ import {
 	roomHistoryPath,
 } from "@/lib/lunchRoomRequest.server";
 import { maxPinballCandidates } from "@/lib/pinball";
-import { cursorBurst, cursorRefillPerSecond } from "@/lib/roomCursor";
+import {
+	cursorBurst,
+	cursorRefillPerSecond,
+	effectBurst,
+	effectRefillPerSecond,
+	isRoomEffect,
+} from "@/lib/roomCursor";
 import {
 	hydrateRoomDrawMetadata,
 	visibleRoomExclusions,
@@ -98,7 +104,10 @@ interface SocketState {
 	chatProtocol?: "delta-v1";
 	voteProtocol?: "delta-v1";
 	cursors?: boolean;
+	cursorEffects?: boolean;
 }
+
+type Allowance = { at: number; left: number };
 
 interface NicknameAvailabilityResult {
 	status: number;
@@ -555,10 +564,8 @@ export class LunchRoomServer extends Server<RoomEnv> {
 		});
 	}
 
-	private cursorAllowance = new WeakMap<
-		Connection,
-		{ at: number; left: number }
-	>();
+	private cursorAllowance = new WeakMap<Connection, Allowance>();
+	private effectAllowance = new WeakMap<Connection, Allowance>();
 
 	async onMessage(connection: Connection<SocketState>, raw: WSMessage) {
 		const started = performance.now();
@@ -644,7 +651,11 @@ export class LunchRoomServer extends Server<RoomEnv> {
 					);
 					break;
 				case "cursor-watch":
-					connection.setState({ ...state, cursors: message.enabled });
+					connection.setState({
+						...state,
+						cursors: message.enabled,
+						cursorEffects: message.enabled && message.effects === true,
+					});
 					break;
 				case "draw-access":
 					await this.changeDrawAccess(connection, message);
@@ -689,21 +700,24 @@ export class LunchRoomServer extends Server<RoomEnv> {
 		});
 	}
 
-	/** Pointer positions are never stored, queued or counted as activity. */
+	/** Pointer positions and reactions are never stored, queued or counted as activity. */
 	private relayCursor(
 		connection: Connection<SocketState>,
 		{ type, ...cursor }: Extract<ClientMessage, { type: "cursor" }>,
 	) {
 		const state = connection.state;
 		if (!state?.participant || state.closing) return;
+		const effect = isRoomEffect(cursor);
+		const allowances = effect ? this.effectAllowance : this.cursorAllowance;
+		const burst = effect ? effectBurst : cursorBurst;
+		const refill = effect ? effectRefillPerSecond : cursorRefillPerSecond;
 		const now = Date.now();
-		const last = this.cursorAllowance.get(connection);
+		const last = allowances.get(connection);
 		const left = Math.min(
-			cursorBurst,
-			(last?.left ?? cursorBurst) +
-				((now - (last?.at ?? now)) / 1000) * cursorRefillPerSecond,
+			burst,
+			(last?.left ?? burst) + ((now - (last?.at ?? now)) / 1000) * refill,
 		);
-		this.cursorAllowance.set(connection, {
+		allowances.set(connection, {
 			at: now,
 			left: left < 1 ? left : left - 1,
 		});
@@ -712,6 +726,7 @@ export class LunchRoomServer extends Server<RoomEnv> {
 		for (const peer of this.getConnections<SocketState>()) {
 			if (
 				peer.state?.cursors &&
+				(!effect || peer.state.cursorEffects) &&
 				!peer.state.closing &&
 				peer.state.participant &&
 				peer.state.participant.id !== participantId

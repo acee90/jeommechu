@@ -1,0 +1,84 @@
+.cursor-menu-anchor {
+	position: fixed;
+	inline-size: 0;
+	block-size: 0;
+	pointer-events: none;
+}
+.cursor-menu.ui-dropdown-menu-content {
+	position: relative;
+	inline-size: 240px;
+	max-inline-size: none;
+	block-size: 240px;
+	max-block-size: none;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--card) 97%, transparent);
+	overflow: visible;
+}
+.cursor-menu-item.ui-dropdown-menu-item {
+	position: absolute;
+	inset-block-start: calc(50% - 34px);
+	left: calc(50% - 34px);
+	flex-direction: column;
+	justify-content: center;
+	gap: 2px;
+	inline-size: 68px;
+	block-size: 68px;
+	padding: 0;
+	border-radius: 50%;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.3;
+	white-space: nowrap;
+	transform: rotate(var(--angle)) translateX(82px)
+		rotate(calc(-1 * var(--angle)));
+}
+.cursor-menu-icon {
+	font-size: 24px;
+	line-height: 1.1;
+}
+.cursor-say {
+	position: fixed;
+	z-index: 1002;
+	display: flex;
+	gap: 4px;
+	inline-size: 296px;
+	padding: 6px;
+	border-radius: var(--control-radius);
+	background: var(--card);
+	box-shadow: 0 6px 18px color-mix(in srgb, var(--ink) 16%, transparent);
+	translate: -50% -50%;
+}
+.cursor-say .ui-input {
+	flex: 1;
+	min-inline-size: 0;
+	block-size: 44px;
+	/* Smaller text makes iOS zoom the page on focus. */
+	font-size: 16px;
+}
+.cursor-say .cursor-say-send {
+	flex: none;
+	inline-size: 44px;
+	block-size: 44px;
+}
+/* A long touch opens the reaction menu instead of selecting the board. */
+@media (pointer: coarse) {
+	.room-draw-panel:has(> .shared-cursors)
+		:is(.picnic-wheel, .slot-cabinet, .pinball-body) {
+		-webkit-touch-callout: none;
+		-webkit-user-select: none;
+		user-select: none;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	.cursor-menu.ui-dropdown-menu-content {
+		animation: cursor-menu-open 140ms ease-out;
+	}
+}
+@keyframes cursor-menu-open {
+	from {
+		opacity: 0;
+		scale: 0.7;
+	}
+}
