@@ -119,9 +119,11 @@
 	/* The panel behind supplies the surface and its rounded corners. */
 	background: transparent;
 }
-/* One surface inside the panel, without card strips beside a wide board. */
-.room-lifecycle-panel .picnic-frame {
+/* Fills the panel below the heading; only the panel's own corners are round. */
+.room-lifecycle-panel .room-draw-panel .picnic-frame {
 	width: 100%;
+	border-radius: 0 0 calc(var(--panel-radius) - 1px)
+		calc(var(--panel-radius) - 1px);
 }
 .room-lifecycle-panel .room-wheel-stage {
 	--room-wheel-height: clamp(300px, calc(100dvh - 340px), 600px);
