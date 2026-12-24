@@ -262,6 +262,25 @@
 		var(--picnic-bottom-padding)
 	);
 }
+/* The room's title row and spin control take the rest of its height. */
+@media (min-width: 901px) {
+	.room-draw-panel .picnic-frame[data-continuous] .picnic-main {
+		min-height: max(
+			clamp(480px, 82cqi, 500px),
+			calc(var(--room-pane, 0px) - 153px)
+		);
+	}
+	.room-draw-panel .picnic-frame[data-continuous][data-voting] .picnic-main {
+		min-height: max(
+			calc(
+				var(--picnic-ticket-area) +
+				var(--picnic-vote-sheet-height) +
+				var(--picnic-bottom-padding)
+			),
+			calc(var(--room-pane, 0px) - 153px)
+		);
+	}
+}
 .picnic-spin-footer {
 	position: relative;
 	display: flex;

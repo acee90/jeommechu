@@ -17,6 +17,14 @@
 	border-radius: var(--panel-radius);
 	color: var(--ink);
 }
+@media (min-width: 901px) {
+	.room-draw-panel .pinball-stage {
+		--pinball-board-h: min(
+			130cqi,
+			max(18rem, calc(var(--room-pane, 0px) - 204px))
+		);
+	}
+}
 .pinball-toolbar {
 	display: flex;
 	align-items: center;

@@ -266,6 +266,19 @@
 		padding-block-start: 8px;
 	}
 }
+/* Side by side, the game and the chat both reach the bottom of the window. */
+@media (min-width: 901px) {
+	.lunch-room {
+		--room-pane: clamp(480px, calc(100dvh - 124px), 900px);
+	}
+	.lunch-room .room-chat-panel:not([data-collapsed="true"]) {
+		block-size: var(--room-pane);
+	}
+	.lunch-room .room-lifecycle-panel:has(.room-draw-panel .picnic-frame),
+	.lunch-room .room-lifecycle-panel:has(.room-draw-panel .pinball-stage) {
+		min-block-size: var(--room-pane);
+	}
+}
 .room-primary-column {
 	min-inline-size: 0;
 }
