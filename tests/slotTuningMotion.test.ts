@@ -61,7 +61,7 @@ describe("slot tuning motion", () => {
 	});
 
 	it("reproduces the tap, regrip, and full-speed release trajectories", () => {
-		// Default start speed of 13.5 slots/s, 4 s coast, and 0.6 s ease-out.
+		// Default start speed of 9 slots/s, 6 s coast, and 1 s ease-out.
 		const tap = changeSpinDrive(
 			startSpinDrive(0, mode, 2),
 			false,
@@ -85,27 +85,27 @@ describe("slot tuning motion", () => {
 			startSpinDrive(0, mode),
 			false,
 			1,
-			2300,
+			5000,
 			mode,
 			150,
 			798,
 		);
 		for (const [drive, at, position, speed] of [
-			[tap, 100, 3.397594076284655, 13.710799517956206],
-			[tap, 1050, 12.506023869470868, 6.6807202991095105],
-			[regrip, 190, 4.5833885952600095, 26.160689293428057],
-			[releaseAgain, 2260, 34.74831559781002, 6.593747872895292],
-			[full, 2800, 89.85966296842591, 28.03421702333282],
-			[full, 6299, 124.99999993717738, 0.00015467167770836894],
+			[tap, 100, 2.9308057353186054, 9.233586125548522],
+			[tap, 1050, 9.715844851203205, 5.385508902978351],
+			[regrip, 190, 3.740957023287578, 14.77392839423792],
+			[releaseAgain, 2260, 25.32759029561307, 6.301369608276526],
+			[full, 5500, 193.8151694976499, 43.936441330149904],
+			[full, 10999, 271.9999999989885, 0.0000029406961353767833],
 		] as const) {
 			const sample = sampleSpinDrive(drive, at, mode);
 			expect(sample.position).toBeCloseTo(position, 10);
 			expect(sample.speed).toBeCloseTo(speed, 10);
 		}
 		for (const [drive, stopAt, target, index, period] of [
-			[tap, 4050, 20, winner, count],
-			[releaseAgain, 4260, 40, winner, count],
-			[full, 6300, 125, 150, 798],
+			[tap, 6050, 17, winner, count],
+			[releaseAgain, 6260, 34, winner, count],
+			[full, 11000, 272, 150, 798],
 		] as const) {
 			expect(drive.stopAt).toBe(stopAt);
 			expect(sampleSpinDrive(drive, stopAt, mode)).toEqual({
@@ -180,12 +180,13 @@ describe("slot tuning motion", () => {
 			count,
 		);
 		expect(sampleTunedSlotDrive(lower, at)).toEqual(before);
-		expect(sampleTunedSlotDrive(lower, at + 100).speed).toBeCloseTo(41.4);
-		expect(sampleTunedSlotDrive(lower, at + 3000).speed).toBe(24);
-		expect(sampleTunedSlotDrive(lower, at + 70_000)).toEqual({
-			position: before.position + 24 * 70 + 27,
-			speed: 24,
-		});
+		expect(sampleTunedSlotDrive(lower, at + 100).speed).toBeCloseTo(54.4);
+		expect(sampleTunedSlotDrive(lower, at + 6000).speed).toBe(24);
+		const cruising = sampleTunedSlotDrive(lower, at + 70_000);
+		expect(cruising.position).toBeCloseTo(
+			before.position + 24 * 70 + 31 ** 2 / 12,
+		);
+		expect(cruising.speed).toBe(24);
 		const coast = release(lower, at + 100);
 		expect(sampleTunedSlotDrive(coast, at + 100)).toEqual(
 			sampleTunedSlotDrive(lower, at + 100),

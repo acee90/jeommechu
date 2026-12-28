@@ -126,7 +126,7 @@ describe("local game controller", () => {
 				sequence: 2,
 				regripSequence: 2,
 				position: 1,
-				speed: 27,
+				speed: 15,
 			},
 		});
 		await act(async () => vi.advanceTimersByTime(20_000));
